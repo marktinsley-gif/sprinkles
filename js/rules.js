@@ -28,10 +28,10 @@ export const STAFF = {
 };
 
 export const EVENTS = {
-  fire:      { name: 'Fryer Fire',       tool: 'ext',     jokes: ['It’s meant to be that colour.', 'Well, we won’t need the heating on.'] },
-  power:     { name: 'Power Cut',        tool: 'candles', jokes: ['That wasn’t a doughnut. Sorry, Keith.', 'Everyone is now icing by feel.'] },
-  dough:     { name: 'Dough Overload',   tool: 'pin',     jokes: ['It’s found the stairs. It likes the stairs.', 'Has anyone seen Sandra?'] },
-  inspector: { name: 'Health Inspector', tool: 'cert',    jokes: ['Nobody ever looks at the ceiling.', 'There is no back room. Stop asking.'] },
+  fire:      { name: 'Fryer Fire',       tool: 'ext',     jokes: ['It’s meant to be that colour.', 'Well, we won’t need the heating on.', 'Who ordered theirs extra toasted?'] },
+  power:     { name: 'Power Cut',        tool: 'candles', jokes: ['That wasn’t a doughnut. Sorry, Keith.', 'Everyone is now icing by feel.', 'Has anyone counted the eyes?'] },
+  dough:     { name: 'Dough Overload',   tool: 'pin',     jokes: ['It’s found the stairs. It likes the stairs.', 'Has anyone seen Sandra?', 'He’s not drowning. He’s waving. Probably.'] },
+  inspector: { name: 'Health Inspector', tool: 'cert',    jokes: ['Nobody ever looks at the ceiling.', 'There is no back room. Stop asking.', 'It’s not a leak. It’s a ceiling glaze.'] },
 };
 
 export const FILLINGS = ['jam', 'custard', 'toffee'];
