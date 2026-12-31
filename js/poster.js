@@ -15,7 +15,7 @@ export async function poster({ rows, days, headline }) {
     const w = g.measureText(t).width; if (w > max) g.font = `${style} ${Math.floor(size * max / w)}px ${font}`;
     g.fillText(t, x, y);
   };
-  const box = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+  const box = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
 
   // a night sky full of sprinkles, over the street
   g.fillStyle = NAVY; g.fillRect(0, 0, W, H);

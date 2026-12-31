@@ -1,6 +1,6 @@
 // The evening: how the day went, wages, then the shop.
 import { EVENTS, RULES, STAFF, INGREDIENTS, WILDS, TOOLS, PAIRS } from './rules.js';
-import { esc, tok, coin, star, nameOf, undoBtn } from './art.js';
+import { esc, tok, coin, star, nameOf, bagBtn, undoBtn } from './art.js';
 import * as G from './engine.js';
 
 let rows = null, unpaid = new Set(), pair = [];
@@ -14,7 +14,7 @@ export function eveningHtml(s) {
   const each = (n) => `<small>${coin(n)} each</small>`;
   const q = pair.length === 2 ? PAIRS.find((x) => pair.every((y) => x.includes(y))) : null;
   const results = `<section><table><thead><tr><th>Shop</th><th>Served</th><th>Coins</th><th>Points</th></tr></thead><tbody>${today.map((r) => `<tr><td>${s.players[r.i].who ? `${esc(s.players[r.i].who)}<small>${esc(s.players[r.i].name)}</small>` : esc(s.players[r.i].name)}<small>${HOW[r.how] ?? ''}</small></td><td>${r.served}</td><td>${coin(r.coins)}</td><td>${star(r.points)}</td></tr>`).join('')}</tbody></table></section>`;
-  const head = `<header><h2>Evening, day ${s.day + 1}</h2><span class="purse">${coin(p.coins)} to spend</span></header>`;
+  const head = `<header><h2>Evening, day ${s.day + 1}</h2><span class="purse">${coin(p.coins)} to spend</span>${bagBtn(p.bag.length)}</header>`;
   if (!p.paid) {
     return `<div class="even">${head}${results}<section><h3>Wages</h3><p>Anyone you don’t pay goes on strike tomorrow.</p><div class="team">${p.staff.map((id) => `<div class="hire"><img src="img/s/${id}-t.webp" alt=""><b>${STAFF[id].name}</b><button class="btn ${unpaid.has(id) ? '' : 'teal'}" data-wage="${id}" aria-pressed="${!unpaid.has(id)}">${unpaid.has(id) ? 'Not paid' : `Pay ${STAFF[id].wage}`}</button></div>`).join('')}</div></section>
     <footer><button class="btn go" data-pay ${wages > p.coins ? 'disabled' : ''}>${wages > p.coins ? `You need ${wages} coins` : wages ? `Pay ${wages} and go shopping` : 'Pay nobody'}</button></footer></div>`;

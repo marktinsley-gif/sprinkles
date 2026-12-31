@@ -5,6 +5,8 @@ import { payFor, kind, isWild, pointsOf, eventOf } from './engine.js';
 
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const called = (p) => p.who || p.name; // a person goes by their own name, a computer by its shop's
+/** Opens the bag. n is how many tokens are left in it. */
+export const bagBtn = (n, words = '') => `<button class="${words ? 'btn' : 'sign'} bagsign" data-info="bag" aria-label="Look in your bag: ${n} left">${miniBag}${words}<b>${n}</b></button>`;
 export const undoBtn = (p) => (p.canUndo ? '<button class="undo" data-do="undo">Undo</button>' : '');
 export const nameOf = (t) => (Array.isArray(t) ? t.map((x) => TOKENS[x][0].replace(' glaze', '')).join(' + ') : pointsOf(t) ? `${pointsOf(t)} point${pointsOf(t) > 1 ? 's' : ''}` : TOKENS[t]?.[0] ?? STAFF[t]?.name ?? 'Point');
 export const tok = (t, cls = '') => {

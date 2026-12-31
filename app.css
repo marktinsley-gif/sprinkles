@@ -268,3 +268,11 @@ details{font-size:16px;padding:4px 0}summary{min-height:32px}ol{margin:4px 0;pad
 #pic{display:grid;gap:10px}#pic>img{width:min(100%,300px);margin:auto;border-radius:12px;border:3px solid var(--ink)}.end.stack{display:grid}
 .places .big .star{width:2.15em;height:2.15em;font-size:24px}.places .star{margin-right:-2px}
 .tale.four thead th{font-size:14px}.tale.four th[scope=row]{font-size:12px}.tale.four thead th{font-size:13px;letter-spacing:-.02em}.tale.four small{font-size:11px}
+/* a look in the bag */
+#bag{position:fixed;inset:0;z-index:16;display:grid;place-items:center;background:#241a24d9;padding:14px}#bag h2{outline:0}
+#bag .end{position:sticky;bottom:-18px;background:var(--cream);padding:8px 0 18px;margin-bottom:-18px}
+.bagsign svg{width:22px;height:25px}.sign.bagsign{padding:2px 10px 0 6px;gap:5px;min-height:40px;color:var(--ink);white-space:nowrap}.btn.bagsign{display:flex;align-items:center;justify-content:center;gap:7px}
+.top .bagsign{min-height:36px;border-color:#d9a9b8}.even .purse{white-space:nowrap}.even header h2{font-size:26px;flex:1}
+@media (max-height:640px){.rival>small{display:none}}
+/* what the other shops have taken today */
+.took{display:flex;align-items:center;gap:3px;font-size:12px;margin-top:3px;white-space:nowrap}.took>:first-child{flex:1}.took .coin,.took .star{font-size:11.5px}

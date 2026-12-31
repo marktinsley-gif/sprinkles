@@ -4,7 +4,7 @@ Play at https://marktinsley-gif.github.io/sprinkles/ on your own or with friends
 Plain HTML, CSS and JavaScript, no build step. Run: `python3 -m http.server 8124` here, then open http://localhost:8124
 - js/rules.js: every price, wage, pay number and switch. Change the game here.
 - js/customers.js: names, jokes, orders. js/engine.js: the rules. js/bots.js: computer shops (from /doughnut-sim).
-- js/app.js, evening.js, guide.js (How to play), stats.js (the last page's numbers and awards), poster.js (the picture to share), art.js, sound.js: the screens.
+- js/app.js, evening.js, guide.js (How to play), stats.js (the last page's numbers and awards), poster.js (the picture to share), bag.js (a look in your bag), art.js, sound.js: the screens.
 - tools/sim.mjs 60 3 (averages, computer shops only), tools/fuzz.mjs 60 (random player, checks the rules hold).
 - img/: made from /art-styles. Pictures are cropped above the text panel, so all words and numbers come from js/.
 

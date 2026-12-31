@@ -2,9 +2,10 @@
 import { RULES, STAFF, EVENTS, TOKENS, INGREDIENTS, FILLINGS, GLAZES, TOPPINGS, TOOLS } from './rules.js';
 import { CUSTOMER } from './customers.js';
 import * as G from './engine.js';
-import { esc, nameOf, tok, coin, star, doughImg, customerCard, eventCard, staffCard, bagBack, bagFront, miniBag, undoBtn, called } from './art.js';
+import { esc, nameOf, tok, coin, star, doughImg, customerCard, eventCard, staffCard, bagBack, bagFront, miniBag, bagBtn, undoBtn, called } from './art.js';
 import { sound, wake, play } from './sound.js';
 import { eveningHtml, eveningTap, eveningReset } from './evening.js';
+import { openBag, closeBag, refreshBag } from './bag.js';
 import { openGuide, guideOpen } from './guide.js';
 import { Solo, Host, Guest } from './session.js';
 import { SHOPS, canPlayOnline, cleanName, normalCode } from './online.js';
@@ -25,6 +26,7 @@ let frames = [];         // things that have happened but haven't been shown yet
 let sent = 0;            // a move is on its way
 let stopKey = '';        // what the game was last waiting for
 let finalShown = false;
+let table = 0;            // goes up whenever another game takes over the screen, so that a slow scene knows to stop
 let running = false;     // showing what just happened
 let sel = null;          // chosen token: a shelf place, or 'hand'
 let mode = null;         // a staff ability being used: { id, picks }
@@ -67,9 +69,9 @@ async function pump() {
   render(); ask();
 }
 const on = {
-  frame(f, isNew) { sent = 0; if (isNew) { frames = []; finalShown = false; hide(); } frames.push(f); pump(); },
+  frame(f, isNew) { sent = 0; if (isNew) { table++; frames = []; finalShown = false; hide(); } frames.push(f); pump(); },
   refused(why) { sent = 0; toast(why); if (s && !running) { render(); ask(); } },
-  table(fresh) { if (session?.kind === 'guest' && fresh && s) { if (s.phase === 'over') { rematch = true; const el = $('.results #done'); if (el) el.innerHTML = leaveBtn(); return; } s = null; frames = []; hide(); } if (!s) lobby(); net(); },
+  table(fresh) { if (session?.kind === 'guest' && fresh && s) { if (s.phase === 'over') { rematch = true; const el = $('#done.stack'); if (el) el.innerHTML = leaveBtn(); return; } s = null; frames = []; hide(); } if (!s) lobby(); net(); },
   note: (t) => toast(t),
   closed() { if (s?.phase === 'over') return; const why = session.problem; leave(); sheet(`<h2>Table closed</h2><p>${why}</p>${closeBtn}`); },
 };
@@ -78,7 +80,7 @@ function doIt(action) {
   if (busy() || Date.now() - sent < 4000) return;
   sel = null; sent = Date.now(); session.send(action);
 }
-function begin(next) { frames = []; s = null; running = false; skipping = false; quitting = false; finalShown = false; stopKey = ''; sent = 0; hide(); session = next; }
+function begin(next) { table++; frames = []; s = null; running = false; skipping = false; quitting = false; finalShown = false; stopKey = ''; sent = 0; hide(); closeBag(); session = next; }
 function leave() { const x = session; begin(null); hurry?.(); hurry = null; flag('hosting', ''); flag('joined', ''); markTable(null); x?.leave(); net(); home(); look?.(); }
 
 // ---- playing with friends ----
@@ -121,8 +123,8 @@ function ask() {
   if (full && !waitingFor('evening')) hide();
   if (s.phase === 'over') return finalShown ? null : showFinal();
   if (over.dataset.ask === stopKey && !over.hidden && s.wait?.what !== 'evening') return;
-  if (waitingFor('taste')) show(`<div class="sheet" style="text-align:center"><h2>Keith has three to try</h2><p>Keep one. The others go back in your bag.</p><div class="goods" style="--s:78px;grid-template-columns:repeat(${me().hand.length},1fr)">${me().hand.map((t, k) => `<button class="good" data-do="keepOne" data-k="${k}">${tok(t)}${nameOf(t)}</button>`).join('')}</div></div>`);
-  else if (waitingFor('keep')) show(`<div class="sheet" style="text-align:center"><h2>Caught with the door open!</h2><p>In all the confusion you can only save one of today’s takings.</p><div class="end"><button class="btn" data-do="keep" data-what="coins">Keep ${coin(me().coinsToday)}<br>coins</button><button class="btn" data-do="keep" data-what="points">Keep ${star(me().pointsToday)}<br>points</button></div></div>`);
+  if (waitingFor('taste')) show(`<div class="sheet" style="text-align:center"><h2>Keith has three to try</h2><p>Keep one. The others go back in your bag.</p><div class="goods" style="--s:78px;grid-template-columns:repeat(${me().hand.length},1fr)">${me().hand.map((t, k) => `<button class="good" data-do="keepOne" data-k="${k}">${tok(t)}${nameOf(t)}</button>`).join('')}</div><div class="end">${bagBtn(me().bag.length, 'Look in your bag')}</div></div>`);
+  else if (waitingFor('keep')) show(`<div class="sheet" style="text-align:center"><h2>Caught with the door open!</h2><p>In all the confusion you can only save one of today’s takings.</p><div class="end"><button class="btn" data-do="keep" data-what="coins">Keep ${coin(me().coinsToday)}<br>coins</button><button class="btn" data-do="keep" data-what="points">Keep ${star(me().pointsToday)}<br>points</button></div><div class="end">${bagBtn(me().bag.length, 'Look in your bag')}</div></div>`);
   if (['taste', 'keep'].includes(s.wait?.what)) over.dataset.ask = stopKey;
   if (waitingFor('evening')) { skipping = false; const y = full ? over.scrollTop : 0, h = eveningHtml(s); if (full && h !== evening) over.innerHTML = h; else if (!full && !sheetOpen) show(h, 'full'); evening = h; over.scrollTop = y; }
 }
@@ -232,9 +234,9 @@ function render() {
     return `<button class="tray ${can || (mode?.id === 'scraper' && d) ? 'can' : ''}" data-tray="${k}">${d ? doughImg(d) + `<span class="bits">${d.map((t) => tok(t)).join('')}</span>` : can ? 'Start one here' : 'Empty tray'}</button>`;
   }).join('');
   const deckEvents = s.deck.filter(G.isEvent).length;
-  const parts = [`<div class="top"><h2>Day ${s.day + 1} <small>of ${G.daysOf(s)}</small></h2><button class="trouble" data-info="deck" aria-label="Disasters so far today">${Array.from({ length: RULES.endsOnEvent }, (_, k) => (s.events[k] ? `<span class="on ${safe.includes(G.eventOf(s.events[k]).id) ? 'safe' : ''}"><img src="img/e/${G.eventOf(s.events[k]).id}.webp" alt="${EVENTS[G.eventOf(s.events[k]).id].name}"></span>` : `<span>${k + 1}</span>`)).join('')}</button><button class="menu" data-info="menu" aria-label="Menu"></button></div>`,
+  const parts = [`<div class="top"><h2>Day ${s.day + 1} <small>of ${G.daysOf(s)}</small></h2>${bagBtn(p.bag.length)}<button class="trouble" data-info="deck" aria-label="Disasters so far today">${Array.from({ length: RULES.endsOnEvent }, (_, k) => (s.events[k] ? `<span class="on ${safe.includes(G.eventOf(s.events[k]).id) ? 'safe' : ''}"><img src="img/e/${G.eventOf(s.events[k]).id}.webp" alt="${EVENTS[G.eventOf(s.events[k]).id].name}"></span>` : `<span>${k + 1}</span>`)).join('')}</button><button class="menu" data-info="menu" aria-label="Menu"></button></div>`,
   `<div class="street">${s.queue.map((c) => custHtml(c)).join('')}</div>`,
-  `<div class="rivals">${s.players.slice(1).map((r, k) => `<button class="rival ${r.open ? '' : 'shut'}" data-rival="${k + 1}"><span class="n"><span>${esc(called(r))}</span><span>${r.open ? r.served ?? 0 : 'shut'}</span></span>${r.who ? `<small>${esc(r.name)}</small>` : ''}<span class="bits">${r.open ? tiny(r) : `${coin(r.coinsToday)}${star(r.pointsToday)}`}</span></button>`).join('')}</div>`,
+  `<div class="rivals">${s.players.slice(1).map((r, k) => `<button class="rival ${r.open ? '' : 'shut'}" data-rival="${k + 1}"><span class="n"><span>${esc(called(r))}</span>${r.open ? '' : '<span>shut</span>'}</span>${r.who ? `<small>${esc(r.name)}</small>` : ''}<span class="took"><span>${r.served ?? 0} sold</span>${coin(r.coinsToday ?? 0)}${star(r.pointsToday ?? 0)}</span>${r.open ? `<span class="bits">${tiny(r)}</span>` : ''}</button>`).join('')}</div>`,
   `<div class="shop">
     <div class="row takings"><button class="sign" data-info="today">Today ${coin(p.coinsToday ?? 0)}${star(p.pointsToday ?? 0)}</button>${p.reserved.length ? `<div class="inside">${p.reserved.map((c) => custHtml(c, { inside: true })).join('')}</div>` : ''}<span class="sign">Purse ${coin(p.coins)}</span></div>
     ${p.staff.length || p.specials.length ? `<div class="row" style="flex-wrap:wrap"><div class="crew">${p.staff.map((id) => `<button class="face ${G.works(p, id) ? '' : 'used'}" data-staff="${id}" aria-label="${STAFF[id].name}"><img src="img/s/${id}-t.webp" alt=""></button>`).join('')}</div>${p.specials.map((q) => `<button class="special" data-info="specials" aria-label="House special: ${esc(nameOf(q))}">${q.map((t) => tok(t)).join('')}</button>`).join('')}</div>` : ''}
@@ -244,7 +246,7 @@ function render() {
   // Only what has changed is drawn again, so that a friend's move can't pull a button out from under a finger.
   if (!$('.top', app)) { app.innerHTML = parts.join(''); drawn = parts; }
   else parts.forEach((h, k) => { if (h !== drawn[k]) { app.children[k].outerHTML = h; drawn[k] = h; } });
-  fresh = new Set();
+  fresh = new Set(); refreshBag(s);
 }
 const low = (t) => nameOf(t).toLowerCase();
 function bottom(w, p, token, deckEvents) {
@@ -280,7 +282,7 @@ const countGrid = (tokens) => { const n = {}; for (const t of tokens) n[t] = (n[
 function info(what) {
   if (what === 'help') { if (!s) set.guide = 1; store.set('settings', set); return openGuide(); } // the start page has no game to look at
   const p = me();
-  if (what === 'bag') sheet(`<h2>Still in your bag</h2><p>${p.bag.length} tokens. Each is equally likely to come out next.</p>${countGrid(p.bag)}${closeBtn}`);
+  if (what === 'bag') return openBag(s);
   if (what === 'deck') { const n = s.deck.filter(G.isEvent).length; sheet(`<h2>Disasters today</h2><p>${s.events.length ? '' : 'None yet. '}The third one ends the day.</p>${s.events.map((c) => { const x = EVENTS[G.eventOf(c).id], have = p.shelf.includes(x.tool); return `<div class="row" style="--s:44px">${tok(x.tool)}<p><b>${x.name}.</b> ${have ? `You’re covered: your ${low(x.tool)} is on your shelf.` : `Protect yourself with ${{ ext: 'a fire extinguisher', candles: 'emergency candles', pin: 'an extra-large rolling pin', cert: 'a suspiciously clean certificate' }[x.tool]} on your shelf.`}</p></div>`; }).join('')}${s.events.length ? '<p>One match is enough to protect you for the whole day.</p>' : ''}<p>The deck has ${s.deck.length} cards left, and ${n} of them ${n === 1 ? 'is a disaster' : 'are disasters'}.</p>${p.peek ? `<p>Sandra saw what’s next: ${p.peek.map((c) => (G.isEvent(c) ? EVENTS[G.eventOf(c).id].name : CUSTOMER[c].n)).join(', then ')}.</p>` : ''}${closeBtn}`); }
   if (what === 'today') sheet(`<h2>Today so far</h2><p>${p.served} served, for ${p.coinsToday} coins and ${p.pointsToday} points. Close up in time and it’s all yours.</p><p>Your bag holds ${G.bagPoints(p)} points from earlier days.</p>${closeBtn}`);
   if (what === 'specials') sheet(`<h2>House specials</h2><p>A doughnut you sell with both ingredients pays ${RULES.special[0]} more coin and ${RULES.special[1]} more points.</p>${p.specials.map((q) => `<div class="row" style="--s:44px">${q.map((t) => tok(t)).join('')} ${nameOf(q)}</div>`).join('')}${closeBtn}`);
@@ -316,15 +318,15 @@ function rivalSheet(i) {
 
 // ---- the final count ----
 async function showFinal() {
-  finalShown = true; rematch = false; const game = s;
+  closeBag(); finalShown = true; rematch = false; const at = table; // not s: the same ending often arrives twice, and again when a friend reconnects
   show(`<div class="sheet"><h2 style="text-align:center">Empty the bags!</h2><div class="count">${s.result.map((r) => `<div class="line" data-r="${r.i}"><span>${esc(called(s.players[r.i]))}${s.players[r.i].who ? `<small>${esc(s.players[r.i].name)}</small>` : ''}</span><strong>0</strong><div class="bits"></div></div>`).join('')}</div><div id="done"></div></div>`);
   skipping = false;
   const piles = s.result.map((r) => s.players[r.i].own.filter((t) => G.pointsOf(t)).sort(() => Math.random() - 0.5)), sum = s.result.map(() => 0);
   for (let k = 0; k < Math.max(...piles.map((x) => x.length)); k++) {
     piles.forEach((x, i) => { if (!x[k]) return; const el = $(`[data-r="${i}"]`); if (!el) return; sum[i] += G.pointsOf(x[k]); $('.bits', el).insertAdjacentHTML('beforeend', tok(x[k], 'in')); $('strong', el).textContent = sum[i]; });
-    play('pop'); await pause(430); if (s !== game) return;
+    play('pop'); await pause(430); if (at !== table) return;
   }
-  await pause(500);
+  await pause(500); if (at !== table) return;
   for (const r of s.result) { const el = $(`[data-r="${r.i}"]`); if (el && r.swapped) { $('.bits', el).insertAdjacentHTML('beforeend', `<span class="row in tok" style="width:auto">${coin(r.coins)}&nbsp;+${r.swapped}</span>`); $('strong', el).textContent = r.total; } }
   play('win'); const r = results(s);
   $('#done').innerHTML = `<h2 style="text-align:center;margin:8px 0 12px">${esc(r.headline)}</h2><button class="btn go" data-results style="width:100%">See how it went</button>`;
@@ -352,6 +354,8 @@ function showResults() {
     <details><summary>Playtest notes</summary><label for="notes">What felt good, slow or confusing?</label><textarea id="notes" rows="3">${esc(store.get('notes', ''))}</textarea><button class="btn teal" data-copy>Copy notes and results</button><p id="copied"></p></details></div>`);
   over.scrollTop = 0; quitting = true; drawPicture(r);
 }
+/** If anything goes wrong with the full page, there are still scores and a way out. */
+function plainResults() { sheet(`<h2>Final scores</h2>${s.result.slice().sort((a, b) => b.total - a.total).map((r) => `<div class="row" style="justify-content:space-between"><b>${esc(called(s.players[r.i]))}</b>${star(r.total)}</div>`).join('')}<div id="done" class="end stack">${leaveBtn()}</div>`); quitting = true; }
 async function drawPicture(r) {
   try {
     const blob = await poster(r); if (picture) URL.revokeObjectURL(picture.url);
@@ -398,8 +402,8 @@ document.addEventListener('click', (ev) => {
   if ('invite' in d) return void shareText(inviteText(session.code, set.who)).then((how) => { const el = $('#said'); if (el && how !== 'cancelled') el.textContent = { shared: 'Sent.', copied: 'Invitation copied. Paste it to your friends.', failed: 'Copying was blocked. Give friends the code instead.' }[how]; });
   if (d.seat) return session.table.toggle(+d.seat);
   if ('open' in d) return session.start();
-  if ('results' in d) return showResults();
-  if ('rematch' in d) { s = null; finalShown = false; hide(); return lobby(); }
+  if ('results' in d) { try { showResults(); } catch (e) { console.error(e); plainResults(); } return; }
+  if ('rematch' in d) { table++; s = null; finalShown = false; hide(); return lobby(); }
   if ('sharepic' in d || 'savepic' in d) {
     const p = picture, say = (t) => { const el = $('#sent'); if (el) el.textContent = t; }, saved = 'Look for sprinkles-scores.jpg in your downloads. If it isn’t there, press and hold the picture above to save it.';
     if (!p) return;

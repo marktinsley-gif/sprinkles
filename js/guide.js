@@ -45,7 +45,7 @@ const PAGES = () => [
   ['The idea', 'Fancier orders pay more', fig([1, 2, 3].map((n) => `<div class="gpay">${street(cust({ 1: 'kev', 2: 'joy', 3: 'coat' }[n]))}<p>${many(n, 'ingredient')}</p><p>${pay(n)}</p></div>`).join(''), 'gcols'),
     `<p>${coin('')} <b>Coins</b> are for spending in the evening.</p><p>${star('')} <b>Points</b> win you the game.</p>`],
   ['The idea', 'Your bag', fig(bag(['jam', 'sprinkles', 'raspberry'])),
-    `<p>Your ingredients live in your own bag. Everyone starts with the same ${R.startBag.length} tokens.</p><p>You draw them <b>without looking</b>. Every evening you can buy more, so the bag slowly becomes yours.</p>`],
+    `<p>Your ingredients live in your own bag. Everyone starts with the same ${R.startBag.length} tokens.</p><p>You draw them <b>without looking</b>. Every evening you can buy more, so the bag slowly becomes yours.</p><p>To see what’s left in it, tap the <b>bag at the top</b> of the screen. You can do that at any time.</p>`],
 
   ['A day at the shop', 'Good morning!', fig(street(line.map((c) => cust(c)).join('')) + shelf(start)),
     `<p>${Word(R.queue)} customers are waiting outside. Everyone can see them, and anyone can serve them.</p><p>You start the day by drawing <b>${many(R.morningDraws, 'token')}</b>. They go on your <b>shelf</b>, which has ${many(R.shelf, 'space')}.</p>`],
