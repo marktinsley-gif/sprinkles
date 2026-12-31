@@ -6,7 +6,7 @@
 // For local tests, ?peerserver=host:port points at a private PeerJS server, and &beat=ms hurries the heartbeat.
 import { RULES } from './rules.js';
 
-export const PROTOCOL = 9; // raise this whenever the rules, the maps or these messages change
+export const PROTOCOL = 10; // raise this whenever the rules, the maps or these messages change
 const PREFIX = 'sprinkles-table-';
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const BEAT_MS = +new URLSearchParams(globalThis.location?.search).get('beat') || 4000; // both ends say "still here" this often: a page that dies sends no goodbye
