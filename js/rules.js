@@ -13,17 +13,17 @@ export const RULES = {
   extraShelf: 2,       // spaces an Extra Shelf adds for the day
   biggestPoints: 10,   // largest points token
   coinsPerPoint: 3,    // at the very end
-  price: { ingredient: 1, wild: 4, shelf: 2, tray: 2, comein: 2, equipment: 2, special: 4, point: 3 },
+  price: { ingredient: 1, wild: 5, shelf: 3, tray: 3, comein: 3, equipment: 3, special: 7, point: 3 },
   startBag: ['jam', 'jam', 'custard', 'toffee', 'vanilla', 'vanilla', 'raspberry', 'chocolate', 'sprinkles', 'nuts', 'sugar', 'sugar', 'shelf', 'comein'],
 };
 
 export const STAFF = {
-  taster:     { name: 'Keith the Taster',     hire: 2, wage: 1, joke: 'Hard to say. I’d better have another.', does: 'Once a day, draw three tokens and keep one.' },
-  scraper:    { name: 'Winston the Scraper',  hire: 1, wage: 1, joke: 'Nobody saw that. We start again.', does: 'Once a day, move an ingredient from a doughnut to your shelf.' },
-  tidier:     { name: 'Agnes the Tidier',     hire: 1, wage: 1, joke: 'If I can’t see it, it’s tidy.', does: 'Once a day, put two shelf tokens back in your bag.' },
-  greeter:    { name: 'Gary the Greeter',     hire: 2, wage: 1, joke: 'Welcome! Please ignore the smoke.', does: 'Once a day, reserve a customer for your shop.' },
-  worrier:    { name: 'Sandra the Worrier',   hire: 1, wage: 1, joke: 'I’ve got a feeling. It’s never a nice one.', does: 'Once a day, look at the next two customer cards.' },
-  improviser: { name: 'Priya the Improviser', hire: 2, wage: 1, joke: 'We’re out of jam, but this is also red.', does: 'Once a day, swap an ingredient for another of its type.' },
+  taster:     { name: 'Keith the Taster',     hire: 4, wage: 1, joke: 'Hard to say. I’d better have another.', does: 'Once a day, draw three tokens and keep one.' },
+  scraper:    { name: 'Winston the Scraper',  hire: 2, wage: 1, joke: 'Nobody saw that. We start again.', does: 'Once a day, move an ingredient from a doughnut to your shelf.' },
+  tidier:     { name: 'Agnes the Tidier',     hire: 2, wage: 1, joke: 'If I can’t see it, it’s tidy.', does: 'Once a day, put two shelf tokens back in your bag.' },
+  greeter:    { name: 'Gary the Greeter',     hire: 4, wage: 1, joke: 'Welcome! Please ignore the smoke.', does: 'Once a day, reserve a customer for your shop.' },
+  worrier:    { name: 'Sandra the Worrier',   hire: 2, wage: 1, joke: 'I’ve got a feeling. It’s never a nice one.', does: 'Once a day, look at the next two customer cards.' },
+  improviser: { name: 'Priya the Improviser', hire: 4, wage: 1, joke: 'We’re out of jam, but this is also red.', does: 'Once a day, swap an ingredient for another of its type.' },
 };
 
 export const EVENTS = {

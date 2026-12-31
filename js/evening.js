@@ -21,9 +21,9 @@ export function eveningHtml(s) {
   }
   return `<div class="even">${head}${results}
   <section><h3>Ingredients ${each(RULES.price.ingredient)}</h3><div class="goods">${INGREDIENTS.map(good).join('')}</div></section>
+  <section><h3>Wild ingredients ${each(RULES.price.wild)}</h3><div class="goods">${WILDS.map(good).join('')}</div></section>
   <section><h3>Handy things ${each(RULES.price.shelf)}</h3><div class="goods">${['shelf', 'tray', 'comein'].map(good).join('')}</div></section>
   <section><h3>Equipment ${each(RULES.price.equipment)}</h3><p>Must be on your shelf when the matching disaster strikes.</p><div class="goods">${TOOLS.map(good).join('')}</div></section>
-  <section><h3>Wild ingredients ${each(RULES.price.wild)}</h3><div class="goods">${WILDS.map(good).join('')}</div></section>
   <section><h3>House special <small>${coin(RULES.price.special)}</small></h3><p>Pick two ingredients. Every doughnut you sell with both pays ${RULES.special[0]} more coin and ${RULES.special[1]} more points.</p>${p.specials.length ? `<p>You have: ${p.specials.map(nameOf).join('; ')}</p>` : ''}
     <div class="goods" style="--s:44px;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px">${INGREDIENTS.map((t) => `<button class="good ${pair.includes(t) ? 'on' : ''}" style="--s:min(44px,9vw)" data-pick="${t}" aria-label="${nameOf(t)}" aria-pressed="${pair.includes(t)}">${tok(t)}</button>`).join('')}</div>
     <button class="btn teal" data-special ${q && G.canBuy(p, q) ? '' : 'disabled'}>${pair.length < 2 ? 'Pick two' : !q ? 'Those two can’t be a special' : p.specials.some((x) => x.join() === q.join()) ? 'You already have that one' : 'Add ' + nameOf(q)}</button></section>
