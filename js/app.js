@@ -7,6 +7,7 @@ import { sound, wake, play } from './sound.js';
 import { eveningHtml, eveningTap, eveningReset } from './evening.js';
 import { openBag, closeBag, refreshBag } from './bag.js';
 import { openGuide, guideOpen } from './guide.js';
+import { tip, clearTip, gotIt, skipTour, restartTour } from './tour.js';
 import { Solo, Host, Guest } from './session.js';
 import { SHOPS, canPlayOnline, cleanName, normalCode } from './online.js';
 import { invitedTo, markTable, shareText, inviteText, sharePicture, savePicture } from './share.js';
@@ -127,6 +128,7 @@ function ask() {
   else if (waitingFor('keep')) show(`<div class="sheet" style="text-align:center"><h2>Caught with the door open!</h2><p>In all the confusion you can only save one of today’s takings.</p>${me().staff.length && s.day < G.daysOf(s) - 1 ? '<p>If you keep the points, you can’t pay your staff tonight, so they’ll strike tomorrow.</p>' : ''}<div class="end"><button class="btn" data-do="keep" data-what="coins">Keep ${coin(me().coinsToday)}<br>coins</button><button class="btn" data-do="keep" data-what="points">Keep ${star(me().pointsToday)}<br>points</button></div><div class="end">${bagBtn(me().bag.length, 'Look in your bag')}</div></div>`);
   if (['taste', 'keep'].includes(s.wait?.what)) over.dataset.ask = stopKey;
   if (waitingFor('evening')) { skipping = false; const y = full ? over.scrollTop : 0, h = eveningHtml(s); if (full && h !== evening) over.innerHTML = h; else if (!full && !sheetOpen) show(h, 'full'); evening = h; over.scrollTop = y; }
+  tour();
 }
 
 // ---- showing what happened ----
@@ -250,8 +252,10 @@ function render() {
   // Only what has changed is drawn again, so that a friend's move can't pull a button out from under a finger.
   if (!$('.top', app)) { app.innerHTML = parts.join(''); drawn = parts; }
   else parts.forEach((h, k) => { if (h !== drawn[k]) { app.children[k].outerHTML = h; drawn[k] = h; } });
-  fresh = new Set(); refreshBag(s);
+  fresh = new Set(); refreshBag(s); tour();
 }
+/** Shows the tour's next tip, if this is its moment. */
+function tour() { tip(!s || busy() || mode || s.phase === 'over' || s.wait?.player !== 0 ? null : { s, p: me(), w: s.wait.what }, stopKey); }
 const low = (t) => nameOf(t).toLowerCase();
 function bottom(w, p, token, deckEvents) {
   const say = (t) => `<div class="say"><span>${t}</span>${w || waits ? undoBtn(p) : ''}</div>`, acts = (h) => `<div class="acts">${h}</div>`, cancel = '<button class="btn wide" data-cancel>Cancel</button>';
@@ -291,7 +295,7 @@ function info(what) {
   if (what === 'deck') { const n = s.deck.filter(G.isEvent).length; sheet(`<h2>Disasters today</h2><p>${s.events.length ? '' : 'None yet. '}The third one ends the day.</p>${s.events.map((c) => { const x = EVENTS[G.eventOf(c).id], have = p.shelf.includes(x.tool); return `<div class="row" style="--s:44px">${tok(x.tool)}<p><b>${x.name}.</b> ${have ? `You’re covered: your ${low(x.tool)} is on your shelf.` : `Protect yourself with ${{ ext: 'a fire extinguisher', candles: 'emergency candles', pin: 'an extra-large rolling pin', cert: 'a suspiciously clean certificate' }[x.tool]} on your shelf.`}</p></div>`; }).join('')}${s.events.length ? '<p>One match is enough to protect you for the whole day.</p>' : ''}<p>The deck has ${s.deck.length} cards left, and ${n} of them ${n === 1 ? 'is a disaster' : 'are disasters'}.</p>${p.peek ? `<p>Sandra saw what’s next: ${p.peek.map((c) => (G.isEvent(c) ? EVENTS[G.eventOf(c).id].name : CUSTOMER[c].n)).join(', then ')}.</p>` : ''}${closeBtn}`); }
   if (what === 'today') sheet(`<h2>Today so far</h2><p>${p.served} served, for ${p.coinsToday} coins and ${p.pointsToday} points. Close up in time and it’s all yours.</p><p>Your bag holds ${G.bagPoints(p)} points from earlier days.</p>${closeBtn}`);
   if (what === 'specials') sheet(`<h2>House specials</h2><p>A doughnut you sell with both ingredients pays ${RULES.special[0]} more coin and ${RULES.special[1]} more points.</p>${p.specials.map((q) => `<div class="row" style="--s:44px">${q.map((t) => tok(t)).join('')} ${nameOf(q)}</div>`).join('')}${closeBtn}`);
-  if (what === 'menu') sheet(`<h2>Menu</h2><div class="end"><button class="btn" data-info="help">How to play</button><button class="btn" data-set="sound">Sound: ${set.sound ? 'on' : 'off'}</button><button class="btn" data-set="speed">Speed: ${set.speed}</button></div>
+  if (what === 'menu') sheet(`<h2>Menu</h2><div class="end two"><button class="btn" data-info="help">How to play</button><button class="btn" data-tour>Take the tour</button><button class="btn" data-set="sound">Sound: ${set.sound ? 'on' : 'off'}</button><button class="btn" data-set="speed">Speed: ${set.speed}</button></div>
     <label for="notes"><h3>Playtest notes</h3></label><textarea id="notes" rows="4" placeholder="What felt good, slow or confusing?">${esc(store.get('notes', ''))}</textarea>
     <div class="end"><button class="btn teal" data-copy>Copy notes and results</button></div><p id="copied"></p>
     <div class="end"><button class="btn" data-quit>${quitting ? 'Tap again to be sure' : session?.kind === 'host' ? 'Close the table for everyone' : 'Leave this game'}</button><button class="btn go" data-close>Back to the shop</button></div>`);
@@ -373,6 +377,7 @@ async function drawPicture(r) {
 
 // ---- the front door ----
 function home() {
+  clearTip();
   const old = G.restore(store.get('game', null)), ok = !!old, code = invitedTo(), online = canPlayOnline() && HERE;
   const h = store.get('host', null), table = online && h?.table && Date.now() - h.at < 864e5 && (!h.game || h.game.version === G.VERSION) ? h : null;
   const name = `<label for="who">Your name</label><input type="text" id="who" maxlength="18" autocomplete="off" value="${esc(set.who ?? '')}"><label for="shopname">Your shop’s name</label><input type="text" id="shopname" maxlength="18" autocomplete="off" value="${esc(set.name)}">`;
@@ -427,6 +432,8 @@ document.addEventListener('click', (ev) => {
   if ('copy' in d) { const text = report(), say = (t) => { const el = $('#copied'); if (el) el.textContent = t; }; const fail = () => { const n = $('#notes'); if (n) { n.value = text; n.select(); } say('Copying was blocked, so the report is in the box above. Copy it from there.'); }; try { navigator.clipboard.writeText(text).then(() => say('Copied. Paste it into a message.'), fail); } catch { fail(); } return; }
   if ('quit' in d) { if (!quitting) { quitting = true; return info('menu'); } return leave(); }
   if (!s) return;
+  if (d.tip) { if (d.tip === 'ok') gotIt(); else { skipTour(); toast('Tour skipped. It’s in the menu if you want it again.'); } return; }
+  if ('tour' in d) { hide(); restartTour(); render(); return ask(); }
   if ('skip' in d) { skipping = true; hurry?.(); b.disabled = true; return; }
   if (d.rival) return busy() ? null : rivalSheet(+d.rival);
   if (d.staff) return busy() ? null : staffSheet(d.staff);

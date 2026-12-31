@@ -95,7 +95,7 @@ i,em,.joke{font-family:var(--fell);font-style:italic;font-weight:400}
 #over[hidden]{display:none}
 .sheet{background:var(--cream);border:3px solid var(--ink);border-radius:18px;padding:18px 16px;width:100%;max-width:520px;max-height:100%;overflow:auto;display:grid;gap:12px}
 .sheet h2{font-size:32px}.sheet h3{font-size:23px}.sheet p{font-size:16px;font-weight:400}
-.end{display:flex;gap:10px;flex-wrap:wrap}.end .btn{flex:1}.flip .btn{white-space:nowrap}
+.end{display:flex;gap:10px;flex-wrap:wrap}.end .btn{flex:1}.end.two .btn{flex:1 1 40%}.flip .btn{white-space:nowrap;min-width:max-content}
 .card{width:min(300px,76vw);background:var(--cream);border:8px solid #fffaf0;border-radius:22px;overflow:hidden;box-shadow:0 10px 30px #0008;text-align:center;position:relative}
 .card>img{width:100%;aspect-ratio:600/559;border-bottom:3px solid var(--ink)}
 .card h3{font-size:clamp(25px,8vw,33px);padding:14px 8px 0}
@@ -285,3 +285,14 @@ details{font-size:16px;padding:4px 0}summary{min-height:32px}ol{margin:4px 0;pad
 .cust.late::before{content:"Serve next round";position:absolute;z-index:1;left:0;right:0;top:32px;color:var(--ink);background:#fbf3e0d9;font-size:11px;line-height:1.05;padding:4px 2px 1px}
 .inside .cust.ready::after{font-size:10px;padding:3px 1px 1px}
 .cust.notray::after{content:"Needs a free tray";position:absolute;top:3px;left:3px;right:3px;background:var(--wood);color:#fff;border-radius:7px;padding:4px 2px 2px;font-size:11px;line-height:1.05}
+
+/* the tour: a tip and a ring round what it is about. Below the sheets (10) by day, above the evening's shop at night. */
+#tip{position:fixed;left:50%;transform:translateX(-50%);z-index:9;width:calc(100% - 28px);max-width:430px;background:#fffdf4;border:3px solid var(--ink);border-radius:16px;box-shadow:0 6px 20px #241a2480;padding:12px 14px;animation:tip .25s ease-out}
+#tip.late{z-index:11}
+#tip b{font:400 23px/1.1 var(--fell)}#tip p{font-size:16px;font-weight:400;margin:4px 0 8px}
+#tip .coin,#tip .star{font-size:12px;vertical-align:middle}
+#tip>div{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#tip [data-tip=skip]{min-height:44px;text-decoration:underline;font-size:14px;padding-right:10px}
+#tipring{position:fixed;z-index:8;border:4px solid var(--pink);border-radius:14px;pointer-events:none;box-shadow:0 0 0 3px #fffdf4}
+#tipring[hidden]{display:none}
+@keyframes tip{from{opacity:0;margin-top:8px}}

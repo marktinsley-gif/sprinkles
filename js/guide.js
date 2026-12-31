@@ -97,7 +97,7 @@ const PAGES = () => [
   ['Winning', 'After the last day', fig(`${bag(['p10', 'p7', 'p10'])}<div class="gchoice">${coin(R.coinsPerPoint)}${arrow}${star(1)}</div>`),
     `<p>Everyone empties their bags and adds up their points.</p><p>There’s no shopping after the last day, so every ${word(R.coinsPerPoint)} coins you made that day are worth one more point. <b>Most points wins!</b></p>`],
   ['Winning', 'That’s everything', fig('<img class="gpic gtall" src="img/back.webp" alt="Sprinkles">'),
-    '<ul><li>Draw tokens and make what customers want.</li><li>Close before the third disaster.</li><li>Pay your staff, then go shopping.</li><li>Changed your mind? Tap <b>Undo</b>.</li></ul><p>You can open this again at any time from the menu.</p>'],
+    '<ul><li>Draw tokens and make what customers want.</li><li>Close before the third disaster.</li><li>Pay your staff, then go shopping.</li><li>Changed your mind? Tap <b>Undo</b>.</li></ul><p>You can open this again at any time from the menu. In your first game, short tips will point things out as you go.</p>'],
 ].map((p) => (p[1] === 'That’s everything' ? [p[0], p[1], p[2], p[3].replace('the third', `the ${['', 'first', 'second', 'third', 'fourth'][R.endsOnEvent] ?? 'last'}`)] : p));
 
 // ---- the book ----
