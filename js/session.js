@@ -33,7 +33,7 @@ export class Host {
     return {
       change: () => { this.keep(); this.table.lobby(); this.on.table(); },
       seated: (i) => { if (!this.auth) return; this.auth.setHuman(i, true); this.auth.refresh(i); },
-      away: (i, yes) => { if (!this.auth || this.auth.s.phase === 'over') return; this.on.note(`${this.table.seats[i].name} ${yes ? 'has dropped out, so the computer is minding the shop' : 'is back'}`); this.auth.setHuman(i, !yes); },
+      away: (i, yes) => { if (!this.auth || this.auth.s.phase === 'over') return; this.on.note(`${this.table.seats[i].who || this.table.seats[i].name} ${yes ? 'has dropped out, so the computer is minding the shop' : 'is back'}`); this.auth.setHuman(i, !yes); },
       message: (i, m) => {
         if (m.t !== 'act' || !this.auth || m.g !== this.table.gid) return;
         const a = cleanAction(m.a), no = a ? this.auth.act(i, a) : 'That didn’t work';
@@ -41,7 +41,7 @@ export class Host {
       },
     };
   }
-  async fresh(name) { this.table = HostTable.fresh(makeCode(), name, this.events()); await this.table.open(); this.keep(); }
+  async fresh(name, who) { this.table = HostTable.fresh(makeCode(), name, who, this.events()); await this.table.open(); this.keep(); }
   /** Opens a saved table under its old code. The connection server can hold on to a code for a minute after a page dies. */
   async reopen(d) {
     this.table = HostTable.restore(d.table, this.events());
@@ -54,7 +54,7 @@ export class Host {
   }
   keep() { if (!this.gone) this.store.set('host', { at: Date.now(), table: this.table.save(), game: this.auth?.s ?? null }); }
   play(state) { this.auth = new Authority(state, (i, f) => (i === 0 ? this.on.frame(mineFirst(f)) : this.table.send(i, { t: 'f', g: this.table.gid, f })), () => this.keep()); }
-  start() { this.table.begin(); const seats = this.table.seats; this.play(G.newGame({ names: seats.map((s) => s.name), humans: seats.map((s) => s.kind !== 'bot') })); this.auth.run(); }
+  start() { this.table.begin(); const seats = this.table.seats; this.play(G.newGame({ names: seats.map((s) => s.name), people: seats.map((s) => (s.kind === 'bot' ? '' : s.who ?? '')), humans: seats.map((s) => s.kind !== 'bot') })); this.auth.run(); }
   again() { this.auth = null; this.table.again(); this.keep(); this.table.lobby(); this.on.table(); }
   send(a) { const no = this.auth.act(0, a); if (no) this.on.refused(no); }
   get code() { return this.table?.code; }
@@ -65,10 +65,10 @@ export class Host {
 }
 
 export class Guest {
-  constructor(code, name, on, store) { this.kind = 'guest'; this.code = code; this.name = name; this.on = on; this.store = store; this.seats = []; this.you = -1; this.gid = null; this.room = null; this.gone = false; this.problem = ''; }
+  constructor(code, name, who, on, store) { this.who = who; this.kind = 'guest'; this.code = code; this.name = name; this.on = on; this.store = store; this.seats = []; this.you = -1; this.gid = null; this.room = null; this.gone = false; this.problem = ''; }
   async join() {
     const key = 'seat-' + this.code; let tok = this.store.get(key, null); if (!tok) this.store.set(key, tok = randomId());
-    const room = await joinRoom(this.code, { open: () => this.room.send({ t: 'hello', v: PROTOCOL, tok, name: this.name }), data: (m) => this.data(m), status: () => this.on.table() });
+    const room = await joinRoom(this.code, { open: () => this.room.send({ t: 'hello', v: PROTOCOL, tok, name: this.name, who: this.who }), data: (m) => this.data(m), status: () => this.on.table() });
     if (this.gone) return room.close();
     this.room = room;
   }

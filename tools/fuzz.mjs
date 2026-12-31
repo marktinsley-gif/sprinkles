@@ -19,6 +19,7 @@ for (let g = 1; g <= N; g++) {
   for (let k = 0; s.phase !== 'over'; k++) {
     if (k > 90000) throw new Error('stuck ' + s.phase + JSON.stringify(s.waits));
     const e = G.step(s);
+    if (e?.t === 'flip' && e.nth && s.round === 0) throw new Error('an event during setup');
     if (rnd(400) === 0) { const j = 1 + rnd(2); G.setHuman(s, j, !s.players[j].human); continue; } // someone drops out or comes back
     if (!e) {
       const who = Object.keys(s.waits).map(Number);

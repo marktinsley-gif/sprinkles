@@ -47,7 +47,7 @@ export const CUSTOMERS = [
   {"id": "clown", "n": "Mr Giggles", "q": "I am happy. This is just my face.", "o": ["jam", "chocolate", "sprinkles"]},
   {"id": "yeti", "n": "A Yeti on Holiday", "q": "Lovely and warm here, isn’t it?", "o": ["custard", "vanilla", "nuts"]},
   {"id": "doris", "n": "Disco Doris", "q": "New hips. Had to try them out.", "o": ["custard", "raspberry", "sprinkles"]},
-  {"id": "ref", "n": "Referee Ruth", "q": "Red card. Unless that’s custard.", "o": ["custard", "chocolate", "nuts"]},
+  {"id": "ref", "n": "Referee Rita", "q": "Red card. Unless that’s custard.", "o": ["custard", "chocolate", "nuts"]},
   {"id": "mermaid", "n": "Marina", "q": "Do you deliver? To the sea?", "o": ["toffee", "vanilla", "sprinkles"]},
   {"id": "time", "n": "Tess from Tuesday", "q": "I loved this one. Or I will. Sorry.", "o": ["toffee", "chocolate", "nuts"]},
 ];

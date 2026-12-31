@@ -83,11 +83,11 @@ export function staffCouldHelp(s, p) {
 }
 
 // ---- setting up ----
-export function newGame({ names, humans = [true], seed = Date.now() | 0 }) {
+export function newGame({ names, people = [], humans = [true], seed = Date.now() | 0 }) {
   const s = {
     version: VERSION, seed, day: 0, phase: 'dawn', waits: {}, round: 0, turn: [], queue: [], deck: [], events: [], taken: [],
     players: names.map((name, i) => ({
-      name, human: !!humans[i], own: RULES.startBag.slice(), coins: 0, staff: [], strike: [], specials: [], history: [],
+      name, who: people[i] ?? '', human: !!humans[i], own: RULES.startBag.slice(), coins: 0, staff: [], strike: [], specials: [], history: [],
       bag: [], shelf: [], dough: [], reserved: [], used: [], hand: [], servedNow: [],
     })),
   };
@@ -316,7 +316,9 @@ function tick(s) {
       if (s.round > 0 && !s.anyServed && !s.allShut && s.queue.length) { s.anyServed = true; return { t: 'leave', card: s.queue.shift() }; }
       if (!open.length) { s.allShut = false; return settle(s); }
       if (s.queue.length < RULES.queue && s.deck.length) {
-        const c = s.deck.pop();
+        // Setting up for the day (round 0): only customers come out. Any event met on the way is shuffled back in.
+        const setup = s.round === 0, at = setup ? s.deck.findLastIndex((x) => !isEvent(x)) : s.deck.length - 1;
+        const [c] = s.deck.splice(at, 1); if (setup && at < s.deck.length) shuffle(s, s.deck);
         for (const p of s.players) p.peek = null;
         if (!isEvent(c)) { s.queue.push(c); return { t: 'flip', card: c }; }
         s.events.push(c);

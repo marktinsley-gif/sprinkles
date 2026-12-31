@@ -192,3 +192,7 @@ input[type=text],textarea{font:600 16px/1.3 var(--jos);color:var(--ink);backgrou
 .seat{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--cream);color:var(--ink);border-radius:12px;padding:8px 14px;min-height:62px}
 .seat b{font:400 21px/1.1 var(--fell)}.seat.empty{background:#fbf3e055;color:var(--cream)}.seat .btn{font-size:14px;padding-inline:12px}.seat .btn{color:var(--ink)}
 details{font-size:16px;padding:4px 0}summary{min-height:32px}ol{margin:4px 0;padding-left:22px;font-weight:400}li{padding:3px 0}
+
+/* people and their shops */
+.seat small,.count .line small,td small+small{display:block}.seat small{font:600 13px/1.3 var(--jos);opacity:.8}.count .line small{font:600 13px/1.2 var(--jos);opacity:.8}
+.rival>small{display:block;font-size:11px;line-height:1.1;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

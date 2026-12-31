@@ -4,7 +4,7 @@ const PART = process.argv[2][0]; const BASE = process.argv[3] || 'http://localho
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
   const errs = [], log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1), ...a), t0 = Date.now();
-  const mk = async (name) => { const c = await b.newContext({ viewport: { width: 384, height: 740 } }); await c.addInitScript((n) => { if (!localStorage.getItem('sprinkles-settings')) localStorage.setItem('sprinkles-settings', JSON.stringify({ name: n, rivals: 2, speed: 'test', sound: false })); }, name); const p = await c.newPage(); p.on('pageerror', (e) => { errs.push(name + ' ' + e.stack); console.log('ERR', name, e.stack); }); p.who = name; return p; };
+  const mk = async (name) => { const c = await b.newContext({ viewport: { width: 384, height: 740 } }); await c.addInitScript((n) => { if (!localStorage.getItem('sprinkles-settings')) localStorage.setItem('sprinkles-settings', JSON.stringify({ name: n + ' shop', who: n, rivals: 2, speed: 'test', sound: false })); }, name); const p = await c.newPage(); p.on('pageerror', (e) => { errs.push(name + ' ' + e.stack); console.log('ERR', name, e.stack); }); p.who = name; return p; };
   const shot = (p, n) => p.screenshot({ path: `/tmp/n${process.argv[2]}-${n}.png` });
   const H = await mk('Mark’s'); let A = await mk('Amy’s Rings'), Z = await mk('Zoë <b>');
   await H.goto(BASE); await shot(H, 'home'); await H.click('[data-host]'); await H.waitForSelector('.code'); const code = (await H.textContent('.code')).trim(); log('code', code);
