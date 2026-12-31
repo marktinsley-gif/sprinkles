@@ -4,15 +4,15 @@ import { INGREDIENTS, WILDS, TOOLS, PAIRS, STAFF } from '../js/rules.js';
 
 const N = +process.argv[2] || 60;
 const used = {}, refused = {}, waits = {};
-let R = 1;
+let R = 1, fulls = 0;
 const rnd = (n) => { R = (R * 48271) % 2147483647; return R % n; };
 const any = (x) => x[rnd(Math.max(1, x.length))];
 const goods = [...INGREDIENTS, ...WILDS, ...TOOLS, 'shelf', 'tray', 'comein', 'point', ...Object.keys(STAFF)];
 const TRY = {
-  decide: ['close', 'draw', 'draw', 'draw', 'draw', 'taster', 'reserve', 'move', 'scraper', 'tidier', 'worrier', 'improviser', 'throw'],
-  taste: ['keepOne'], reserve: ['reserve'], room: ['move', 'throw', 'tidier', 'throwDough'],
-  serve: ['serve', 'serve', 'serve', 'doneServing', 'scraper', 'improviser', 'tidier', 'move'],
-  keep: ['keep'], evening: ['pay', 'buy', 'buy', 'buy', 'buy', 'undo', 'sleep'],
+  decide: ['undo', 'close', 'draw', 'draw', 'draw', 'draw', 'taster', 'reserve', 'move', 'scraper', 'tidier', 'worrier', 'improviser', 'throw'],
+  taste: ['undo', 'keepOne'], reserve: ['undo', 'reserve'], room: ['undo', 'move', 'throw', 'tidier', 'throwDough'],
+  serve: ['serve', 'undo', 'serve', 'serve', 'doneServing', 'scraper', 'improviser', 'tidier', 'move'],
+  keep: ['undo', 'keep'], evening: ['pay', 'buy', 'buy', 'buy', 'buy', 'undo', 'sleep'],
 };
 for (let g = 1; g <= N; g++) {
   const s = G.newGame({ names: ['me', 'a', 'b'], humans: [true, true, g % 2 === 0], seed: g * 101 });
@@ -32,7 +32,8 @@ for (let g = 1; g <= N; g++) {
         staff: p.staff.filter(() => rnd(2)), item: rnd(5) ? any(goods) : any(PAIRS),
       };
       const before = JSON.stringify(s);
-      try { G.act(s, i, move); used[a] = (used[a] || 0) + 1; } catch (err) {
+      const back = [...(s.past ?? [])].reverse().find((x) => x.by === i);
+      try { G.act(s, i, move); if (a === 'undo' && back.full) { const { past, ...now } = s; if (JSON.stringify(now) !== back.was) throw new TypeError('undo missed something'); fulls++; } used[a] = (used[a] || 0) + 1; } catch (err) {
         if (err instanceof TypeError) throw err;
         refused[a] = (refused[a] || 0) + 1;
         if (JSON.stringify(s) !== before) throw new Error('a refused move changed the game: ' + a);
@@ -48,4 +49,4 @@ for (let g = 1; g <= N; g++) {
     if (new Set(cards).size !== cards.length) throw new Error('duplicate card');
   }
 }
-console.log('waits', waits, 'allowed', used, 'refused', refused);
+console.log('whole rewinds', fulls, 'waits', waits, 'allowed', used, 'refused', refused);

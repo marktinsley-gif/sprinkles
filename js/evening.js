@@ -1,6 +1,6 @@
 // The evening: how the day went, wages, then the shop.
 import { RULES, STAFF, INGREDIENTS, WILDS, TOOLS, PAIRS } from './rules.js';
-import { esc, tok, coin, star, nameOf } from './art.js';
+import { esc, tok, coin, star, nameOf, undoBtn } from './art.js';
 import * as G from './engine.js';
 
 let rows = null, unpaid = new Set(), pair = [];
@@ -29,7 +29,7 @@ export function eveningHtml(s) {
     <button class="btn teal" data-special ${q && G.canBuy(p, q) ? '' : 'disabled'}>${pair.length < 2 ? 'Pick two' : !q ? 'Those two can’t be a special' : p.specials.some((x) => x.join() === q.join()) ? 'You already have that one' : 'Add ' + nameOf(q)}</button></section>
   <section><h3>Staff</h3><p>They start tomorrow, and want paying every evening after that.</p><div class="team">${Object.keys(STAFF).map((id) => `<div class="hire"><img src="img/s/${id}-t.webp" alt=""><div><b>${STAFF[id].name}</b><p>${STAFF[id].does} Wage ${STAFF[id].wage}.</p></div>${p.staff.includes(id) ? '<span>Hired</span>' : `<button class="btn teal" data-buy="${id}" ${G.canBuy(p, id) ? '' : 'disabled'}>Hire ${STAFF[id].hire}</button>`}</div>`).join('')}</div></section>
   <section><h3>Points ${each(RULES.price.point)}</h3><div class="goods">${`<button class="good" data-buy="point" ${G.canBuy(p, 'point') ? '' : 'disabled'}>${tok('point')}Buy a point<small>bag holds ${G.bagPoints(p)}</small></button>`}</div></section>
-  <footer>${p.canUndo ? '<button class="btn" data-undo>Undo</button>' : ''}<button class="btn go" data-sleep>${p.coins ? `Save ${p.coins} and sleep` : 'Good night'}</button></footer></div>`;
+  <footer>${undoBtn(p)}<button class="btn go" data-sleep>${p.coins ? `Save ${p.coins} and sleep` : 'Good night'}</button></footer></div>`;
 }
 
 /** Handle a tap. Returns true to redraw at once; moves come back as a new view of the game. */
@@ -40,7 +40,6 @@ export function eveningTap(s, d, send) {
   if ('pay' in d) send({ do: 'pay', staff: p.staff.filter((id) => !unpaid.has(id)) });
   if (d.buy) send({ do: 'buy', item: d.buy });
   if ('special' in d) { const item = PAIRS.find((x) => pair.every((y) => x.includes(y))); pair = []; send({ do: 'buy', item }); }
-  if ('undo' in d) send({ do: 'undo' });
   if ('sleep' in d) { rows = null; send({ do: 'sleep' }); }
   return false;
 }

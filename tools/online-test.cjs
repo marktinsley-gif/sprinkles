@@ -19,13 +19,14 @@ const PART = process.argv[2][0]; const BASE = process.argv[3] || 'http://localho
     const n = (k[p.who] = (k[p.who] || 0) + 1);
     const click = async (q) => { const e = await p.$$(q); if (!e.length) return false; await e[n % e.length].click({ timeout: 1200 }).catch((x) => fails++); return true; };
     const w = st.w; if (!w) return;
+    if (n % 9 === 0 && await click('[data-do=undo]')) { did.undos = (did.undos || 0) + 1; return; }
     if (w === 'decide') await click(st.ev === 2 ? '[data-do=close]' : '[data-do=draw]');
     else if (w === 'serve') { if (!await click('.cust.can')) await click('[data-do=doneServing]'); }
     else if (w === 'reserve') { if (await click('.street .pickme')) await click('[data-reserve]'); }
     else if (w === 'room') { await click('.slot.full'); if (!(n % 3 && await click('.tray.can'))) await click('[data-bin]:not(:disabled)'); }
     else if (w === 'taste') await click('[data-do=keepOne]'); else if (w === 'keep') await click('[data-do=keep]');
     else if (await p.$('[data-pay]')) { if (await p.$('[data-pay]:disabled')) await click('[data-wage][aria-pressed=true]'); else await click('[data-pay]'); }
-    else { if (n % 7 === 0) await click('[data-undo]'); if (await p.$('[data-buy]:not(:disabled)') && n % 6) await click('[data-buy]:not(:disabled)'); else await click('[data-sleep]'); }
+    else { if (n % 7 === 0) await click('[data-do=undo]'); if (await p.$('[data-buy]:not(:disabled)') && n % 6) await click('[data-buy]:not(:disabled)'); else await click('[data-sleep]'); }
   };
   let left = 0, last = '', lastT = Date.now(), loops = 0;
   const seats = () => [H, A, Z].filter(Boolean);
@@ -51,5 +52,5 @@ const PART = process.argv[2][0]; const BASE = process.argv[3] || 'http://localho
   await H.click('[data-again]'); await A.waitForSelector('#done .btn.go'); await A.waitForTimeout(400); log('friend sees', await A.textContent('#done .btn.go')); await A.click('#done .btn.go'); await A.waitForTimeout(200); await shot(A, 'again');
   await H.click('[data-open]'); await A.waitForFunction(() => dbg.s?.day === 0 && dbg.s.phase !== 'over', null, { timeout: 10000 }); log('second game under way'); await A.waitForTimeout(1500); await shot(A, 'second');
   await H.click('[data-info=menu]', { timeout: 3000 }).catch(() => 0); await H.waitForTimeout(100); await H.click('[data-quit]').catch((e) => log(e.message)); await H.click('[data-quit]').catch((e) => log(e.message)); await A.waitForTimeout(1000); log('friend after close:', (await A.textContent('#over')).slice(0, 80));
-  console.log('errors', errs.length, 'missed clicks', fails); await b.close();
+  console.log('errors', errs.length, 'missed clicks', fails, 'undos', did.undos); await b.close();
 })();

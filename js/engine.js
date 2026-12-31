@@ -242,8 +242,34 @@ function finish(s) {
   return { t: 'over' };
 }
 
+// ---- undo ----
+// Every choice a person makes can be taken back until something new is revealed: a token, a card, or Sandra's peek.
+// Each entry in s.past holds the game before one choice. While nobody else has chosen anything since (full), all of it
+// comes back. After that only the player's own shop does, and only if the choice didn't hand the turn on (local).
+const OWN = ['shelf', 'dough', 'hand', 'used', 'bag', 'own', 'coins', 'staff', 'strike', 'specials', 'paid'];
+const lastOf = (s, i) => (s.past ?? []).findLast((x) => x.by === i);
+const forget = (s, keep) => { s.past = (s.past ?? []).filter(keep); };
+export const canUndo = (s, i) => { const x = lastOf(s, i); return !!x && (x.full || (x.local && !!s.waits[i])); };
+function revealed(s, e) {
+  if (['draw', 'flip', 'dawn', 'night', 'over'].includes(e.t)) s.past = [];
+  else if (e.t === 'again' || (e.t === 'reserve' && 'token' in e) || e.id === 'worrier') { forget(s, (x) => x.by !== e.i && x.local); for (const x of s.past) x.full = false; }
+}
+/** Player i has just chosen something: nobody else can now rewind the whole game past it. */
+function chose(s, i, stayed) {
+  for (const x of s.past ?? []) { if (x.by !== i) x.full = false; else if (!stayed) x.local = false; }
+  forget(s, (x) => x.full || x.local);
+}
+function undo(s, i) {
+  if (!canUndo(s, i)) throw new Error('Nothing to undo');
+  const x = lastOf(s, i), was = JSON.parse(x.was), past = s.past.filter((y) => y !== x);
+  if (x.full) { for (const k of Object.keys(s)) delete s[k]; Object.assign(s, was); } else for (const k of OWN) s.players[i][k] = was.players[i][k];
+  s.past = past; chose(s, i, true);
+  return { t: 'undo', i };
+}
+
 // ---- the clockwork ----
-export function step(s) {
+export function step(s) { const e = tick(s); if (e) revealed(s, e); return e; }
+function tick(s) {
   const open = s.players.map((p, i) => i).filter((i) => s.players[i].open);
   switch (s.phase) {
     case 'dawn': startDay(s); s.phase = 'morning'; return { t: 'dawn' };
@@ -312,7 +338,7 @@ export function step(s) {
       s.players.forEach((p, i) => { if (p.human && !p.shopped) wait(s, i, 'evening'); });
       if (waiting(s)) return null;
       const bought = {};
-      s.players.forEach((p, i) => { if (!p.human && !p.shopped) bought[i] = bot.evening(s, p); p.shopped = false; p.receipts = []; });
+      s.players.forEach((p, i) => { if (!p.human && !p.shopped) bought[i] = bot.evening(s, p); p.shopped = false; });
       s.day += 1; s.phase = 'dawn';
       return { t: 'night', bought };
     }
@@ -329,6 +355,13 @@ function keep(s, i, what) {
 
 /** Answer whatever the game is waiting for. Returns what happened, or throws if it isn't allowed. */
 export function act(s, i, a) {
+  if (a.do === 'undo') return undo(s, i);
+  const { past, ...rest } = s, was = JSON.stringify(rest), before = s.waits[i], e = choose(s, i, a), stayed = s.waits[i] === before;
+  chose(s, i, stayed);
+  s.past = [...(s.past ?? []), { by: i, full: true, local: stayed && a.do !== 'reserve', was }].slice(-24);
+  revealed(s, e); return e;
+}
+function choose(s, i, a) {
   const p = s.players[i], w = s.waits[i];
   if (!w) throw new Error('Not waiting for you');
   const no = (why) => { throw new Error(why); };
@@ -400,11 +433,9 @@ export function act(s, i, a) {
       payStaff(p, a.staff); return { t: 'quiet' };
     }
     case 'buy': {
-      const before = [p.coins, p.own.slice(), p.staff.slice(), p.specials.slice()];
       if (w !== 'evening' || !p.paid || !buy(p, a.item)) no('You can’t buy that');
-      (p.receipts ??= []).push(before); return { t: 'quiet' };
+      return { t: 'quiet' };
     }
-    case 'undo': if (w !== 'evening' || !p.receipts?.length) no('Nothing to undo'); [p.coins, p.own, p.staff, p.specials] = p.receipts.pop(); p.bag = p.own.slice(); return { t: 'quiet' };
     case 'sleep': if (w !== 'evening' || !p.paid) no('Pay your staff first'); p.shopped = true; delete s.waits[i]; return { t: 'quiet' };
     default: return no('Unknown move');
   }
@@ -418,15 +449,21 @@ function roomNow(s, i, w, e) {
   return e;
 }
 /** Hand a seat to the computer, or back to its person. The game carries on from wherever it is. */
-export function setHuman(s, i, human) { const p = s.players[i]; if (p.human === human) return; p.human = human; if (!human) { delete s.waits[i]; p.choice = null; } }
+export function setHuman(s, i, human) { const p = s.players[i]; if (p.human === human) return; p.human = human; s.past = []; if (!human) { delete s.waits[i]; p.choice = null; } }
+
+/** Brings a game saved by the first version up to date, or returns null if it can't be carried on. */
+export function restore(s) {
+  if (s?.version === 1) { s.waits = s.wait ? { [s.wait.player]: s.wait.what } : {}; delete s.wait; s.version = VERSION; }
+  return s?.version === VERSION && s.phase !== 'over' ? s : null;
+}
 
 /** The game as one player may see it: no deck order, nobody else's bag or plans. */
 export function viewFor(s, you) {
-  const v = structuredClone(s); delete v.seed; delete v.waits;
+  const { past, ...rest } = s, v = structuredClone(rest); delete v.seed; delete v.waits;
   v.you = you; v.wait = s.waits[you] ? { player: you, what: s.waits[you] } : null;
   v.waitingOn = Object.keys(s.waits).map(Number).filter((i) => i !== you);
   v.deck.sort();
-  v.players.forEach((p, i) => { if (i === you) { p.canUndo = !!p.receipts?.length; delete p.receipts; return; } for (const k of ['receipts', 'peek', 'choice', 'coins']) delete p[k]; p.bag = []; if (s.phase !== 'over') p.own = []; });
+  v.players.forEach((p, i) => { if (i === you) { p.canUndo = canUndo(s, i); return; } for (const k of ['peek', 'choice', 'coins']) delete p[k]; p.bag = []; if (s.phase !== 'over') p.own = []; });
   if (s.phase === 'over') v.players.forEach((p, i) => { p.coins = s.players[i].coins; });
   return v;
 }

@@ -2,7 +2,7 @@
 import { RULES, STAFF, EVENTS, TOKENS, INGREDIENTS, FILLINGS, GLAZES, TOPPINGS } from './rules.js';
 import { CUSTOMER } from './customers.js';
 import * as G from './engine.js';
-import { esc, nameOf, tok, coin, star, doughImg, customerCard, eventCard, staffCard, bagBack, bagFront, miniBag } from './art.js';
+import { esc, nameOf, tok, coin, star, doughImg, customerCard, eventCard, staffCard, bagBack, bagFront, miniBag, undoBtn } from './art.js';
 import { sound, wake, play } from './sound.js';
 import { eveningHtml, eveningTap, eveningReset } from './evening.js';
 import { rulesHtml } from './help.js';
@@ -84,7 +84,7 @@ let awake = null;
 async function stayAwake() { try { if (session && session.kind !== 'solo' && !awake) { awake = await navigator.wakeLock.request('screen'); awake.addEventListener('release', () => { awake = null; }); } } catch { /* not offered here */ } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') stayAwake(); });
 /** A small notice while the connection is down. */
-function net() { const n = $('#net'), off = session && session.kind !== 'solo' && !session.up(); n.hidden = !(off && s); n.textContent = session?.kind === 'host' ? 'Friends can’t join just now. Reconnecting…' : 'Reconnecting…'; }
+function net() { const n = $('#net'); if (!n) return; const off = session && session.kind !== 'solo' && !session.up(); n.hidden = !(off && s); n.textContent = session?.kind === 'host' ? 'Friends can’t join just now. Reconnecting…' : 'Reconnecting…'; }
 async function host(saved) {
   const h = new Host(on, store); begin(h); lobby('Setting up your table…'); stayAwake();
   try { await (saved ? h.reopen(saved) : h.fresh(set.name)); } catch { if (session === h) { begin(null); home(); toast('Couldn’t reach the connection server. Check your internet and try again.'); } return; }
@@ -95,6 +95,7 @@ async function join(code) {
   const g = new Guest(code, set.name, on, store); begin(g); markTable(code); flag('joined', code); lobby(); stayAwake();
   try { await g.join(); } catch { if (session === g) { begin(null); home(); toast('Couldn’t reach the connection server. Check your internet and try again.'); } }
 }
+const HERE = /(^localhost|\.github\.io)$/.test(location.hostname); // claude.ai pages can't make connections
 const lobbyOr = () => { if (!s) lobby(); };
 function lobby(words) {
   const x = session; if (!x || x.kind === 'solo') return;
@@ -137,6 +138,7 @@ async function playEvent(e) {
     case 'shelve': if (e.i === 0) { fresh.add('s' + (me().shelf.length - 1)); play('pop'); } render(); break;
     case 'full': render(); toast(e.i ? `${whoName(e.i)} ran out of room and closed` : 'Your shelf is full of points and equipment, so you close with full pay'); await pause(1200); break;
     case 'move': play('pop'); render(); break;
+    case 'undo': if (e.i === 0) { play('flip'); if (over.classList.contains('full') && s.phase !== 'evening') hide(); } render(); break;
     case 'throw': play('flip'); render(); if (e.i === 0) toast(`${e.tokens.map(nameOf).join(' and ')} in the bin for today`); break;
     case 'staff': render(); if (e.i === 0) { play('nice'); if (e.id === 'worrier') setTimeout(showPeek, 60); } break;
     case 'close': case 'closeMany': {
@@ -237,7 +239,7 @@ function render() {
   fresh = new Set();
 }
 function bottom(w, p, token, deckEvents) {
-  const say = (t) => `<div class="say">${t}</div>`, acts = (h) => `<div class="acts">${h}</div>`, cancel = '<button class="btn wide" data-cancel>Cancel</button>';
+  const say = (t) => `<div class="say"><span>${t}</span>${w || waits ? undoBtn(p) : ''}</div>`, acts = (h) => `<div class="acts">${h}</div>`, cancel = '<button class="btn wide" data-cancel>Cancel</button>';
   const names = s.waitingOn?.map((i) => esc(s.players[i].name)) ?? [], waits = !running && names.length ? `Waiting for ${names.join(', ').replace(/, ([^,]*)$/, ' and $1')}${s.phase === 'evening' ? ' to go to bed' : ''}…` : '';
   if (!w && waits) return say(waits) + (p.open === false || s.phase === 'evening' ? '' : acts('<button class="btn wide" disabled>Hold on…</button>'));
   if (!w) return say(p.open === false && s.phase !== 'dawn' ? `You’re closed. ${{ closed: 'Put your feet up.', empty: 'Your bag is empty.', full: 'No room left.' }[p.how] ?? ''}` : '&nbsp;') + acts(p.open === false ? `<button class="btn wide" data-skip ${skipping ? 'disabled' : ''}>Skip to the evening</button>` : '<button class="btn" disabled>Close up</button><span class="odds"></span><button class="btn go bagbtn" disabled>' + miniBag + 'Draw</button>');
@@ -247,8 +249,8 @@ function bottom(w, p, token, deckEvents) {
     if (mode.id === 'scraper') return say('Winston: tap a doughnut to scrape something off.') + acts(cancel);
     if (mode.id === 'improviser') return say('Priya: tap a shelf ingredient to swap.') + acts(cancel);
   }
-  if (w === 'reserve') return say('<span><b>Come on in!</b> Tap a customer to reserve for your shop.</span>');
-  if (w === 'room') return `<div class="say" style="--s:52px"><button class="slot full ${sel === 'hand' ? 'sel' : ''}" data-slot="hand">${tok(p.hand[0])}</button><span>${token ? (G.isIngredient(token) ? 'Put it on a doughnut, or bin it.' : 'You can’t throw that away.') : 'No room on the shelf! Tap a token, then a doughnut or the bin.'}</span></div>` + acts(`<button class="btn wide" data-bin ${token && G.isIngredient(token) ? '' : 'disabled'}>Bin it for today</button>`);
+  if (w === 'reserve') return say('<b>Come on in!</b> Tap a customer to reserve for your shop.');
+  if (w === 'room') return `<div class="say" style="--s:52px"><button class="slot full ${sel === 'hand' ? 'sel' : ''}" data-slot="hand">${tok(p.hand[0])}</button><span>${token ? (G.isIngredient(token) ? 'Put it on a doughnut, or bin it.' : 'You can’t throw that away.') : 'No room on the shelf! Tap a token, then a doughnut or the bin.'}</span>${undoBtn(p)}</div>` + acts(`<button class="btn wide" data-bin ${token && G.isIngredient(token) ? '' : 'disabled'}>Bin it for today</button>`);
   const chosen = token ? (G.isIngredient(token) ? `${nameOf(token)}: tap a tray to use it. It stays on that doughnut.` : `${nameOf(token)}: ${TOKENS[token]?.[1].toLowerCase() ?? 'sits on your shelf'}.`) : null;
   if (w === 'serve') { const n = G.servable(s, p).length; return say(chosen ?? (n ? 'Tap a glowing customer to serve them.' : 'One of your staff could help here.')) + acts(`<button class="btn wide ${n ? '' : 'teal'}" data-do="doneServing">${n ? 'Leave them for now' : 'Carry on'}</button>`); }
   if (w === 'decide') {
@@ -319,7 +321,7 @@ async function showFinal() {
 
 // ---- the front door ----
 function home() {
-  const old = store.get('game', null), ok = old?.version === G.VERSION, code = invitedTo(), online = canPlayOnline();
+  const old = G.restore(store.get('game', null)), ok = !!old, code = invitedTo(), online = canPlayOnline() && HERE;
   const h = store.get('host', null), table = online && h?.table && Date.now() - h.at < 864e5 && (!h.game || h.game.version === G.VERSION) ? h : null;
   const name = `<label for="shopname">Your shop’s name</label><input type="text" id="shopname" maxlength="18" autocomplete="off" value="${esc(set.name)}">`;
   const last = `<button class="btn" data-info="help">How to play</button>${online && canInstall() ? '<button class="btn" data-install>Install as an app</button>' : ''}`;
@@ -340,7 +342,7 @@ document.addEventListener('click', (ev) => {
   const b = ev.target.closest('button'), d = b?.dataset; if (sheetOpen && ev.target === over) { hide(); return; }
   if (!b) return;
   if ('start' in d) { keepName(); begin(new Solo(G.newGame({ names: [set.name, ...SHOPS.slice(0, set.rivals)], humans: [true] }), on, store)); return session.start(); }
-  if ('resume' in d) { keepName(); begin(new Solo(store.get('game', null), on, store)); return session.start(); }
+  if ('resume' in d) { keepName(); begin(new Solo(G.restore(store.get('game', null)), on, store)); return session.start(); }
   if ('host' in d) { keepName(); return void host(); }
   if ('reopen' in d) return void host(store.get('host', null));
   if (d.join) { keepName(); return void join(d.join); }
@@ -363,13 +365,13 @@ document.addEventListener('click', (ev) => {
   if (d.rival) return busy() ? null : rivalSheet(+d.rival);
   if (d.staff) return busy() ? null : staffSheet(d.staff);
   if (busy()) return;
-  if (b.closest('.even')) { if (eveningTap(s, d, (a) => { play('pop'); doIt(a); })) ask(); return; }
+  if (b.closest('.even') && !d.do) { if (eveningTap(s, d, (a) => { play('pop'); doIt(a); })) ask(); return; }
   if (d.use) { hide(); if (d.use === 'taster') return void doIt({ do: 'taster' }); if (d.use === 'worrier') return void doIt({ do: 'worrier' }); sel = null; mode = { id: d.use, picks: [] }; return render(); }
   if ('cancel' in d) { mode = null; return render(); }
   if (d.into) { hide(); const from = mode.from; mode = null; return void doIt({ do: 'improviser', from, into: d.into }); }
   if (d.scrape) { hide(); const dough = mode.dough; mode = null; return void doIt({ do: 'scraper', dough, index: +d.scrape }); }
   if ('tidy' in d) { const indexes = mode.picks; mode = null; return void doIt({ do: 'tidier', indexes }); }
-  if (d.do) { hide(); return void doIt({ do: d.do, index: +d.k, what: d.what }); }
+  if (d.do) { if (!b.closest('.even')) hide(); mode = null; return void doIt({ do: d.do, index: +d.k, what: d.what }); }
   if (d.serve) { hide(); return void doIt({ do: 'serve', card: d.serve }); }
   if (d.reserve) { hide(); mode = null; return void doIt({ do: 'reserve', card: d.reserve }); }
   if (d.cust) return waitingFor('serve') && !mode && G.servable(s, me()).includes(d.cust) ? void doIt({ do: 'serve', card: d.cust }) : custSheet(d.cust);
