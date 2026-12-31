@@ -1,5 +1,5 @@
 // The evening: how the day went, wages, then the shop.
-import { RULES, STAFF, INGREDIENTS, WILDS, TOOLS, PAIRS } from './rules.js';
+import { EVENTS, RULES, STAFF, INGREDIENTS, WILDS, TOOLS, PAIRS } from './rules.js';
 import { esc, tok, coin, star, nameOf, undoBtn } from './art.js';
 import * as G from './engine.js';
 
@@ -10,7 +10,7 @@ const own = (p, t) => p.own.filter((x) => x === t).length;
 
 export function eveningHtml(s) {
   const p = s.players[0], today = rows ?? s.players.map((x, i) => ({ i, ...x.history.at(-1) })), wages = p.staff.filter((id) => !unpaid.has(id)).reduce((n, id) => n + STAFF[id].wage, 0);
-  const good = (t, price) => `<button class="good" data-buy="${t}" ${G.canBuy(p, t) ? '' : 'disabled'}>${tok(t)}<span>${nameOf(t)}</span>${price === true ? coin(G.priceOf(t)) : ''}${own(p, t) ? `<small>have ${own(p, t)}</small>` : ''}</button>`;
+  const good = (t, price, event) => `<button class="good" data-buy="${t}" ${G.canBuy(p, t) ? '' : 'disabled'}>${tok(t)}<span>${nameOf(t)}</span>${price === true ? coin(G.priceOf(t)) : ''}${event ? `<span class="covers"><img src="img/e/${event[0]}.webp" alt="">covers ${event[1].name}</span>` : ''}${own(p, t) ? `<small>have ${own(p, t)}</small>` : ''}</button>`;
   const each = (n) => `<small>${coin(n)} each</small>`;
   const q = pair.length === 2 ? PAIRS.find((x) => pair.every((y) => x.includes(y))) : null;
   const results = `<section><table><thead><tr><th>Shop</th><th>Served</th><th>Coins</th><th>Points</th></tr></thead><tbody>${today.map((r) => `<tr><td>${s.players[r.i].who ? `${esc(s.players[r.i].who)}<small>${esc(s.players[r.i].name)}</small>` : esc(s.players[r.i].name)}<small>${HOW[r.how] ?? ''}</small></td><td>${r.served}</td><td>${coin(r.coins)}</td><td>${star(r.points)}</td></tr>`).join('')}</tbody></table></section>`;
@@ -23,7 +23,7 @@ export function eveningHtml(s) {
   <section><h3>Ingredients ${each(RULES.price.ingredient)}</h3><div class="goods">${INGREDIENTS.map(good).join('')}</div></section>
   <section><h3>Wild ingredients ${each(RULES.price.wild)}</h3><div class="goods">${WILDS.map(good).join('')}</div></section>
   <section><h3>Handy things</h3><div class="goods">${['shelf', 'tray', 'comein'].map((t) => good(t, true)).join('')}</div></section>
-  <section><h3>Equipment ${each(RULES.price.equipment)}</h3><p>Must be on your shelf when the matching disaster strikes.</p><div class="goods">${TOOLS.map(good).join('')}</div></section>
+  <section><h3>Equipment ${each(RULES.price.equipment)}</h3><p>Saves you if you’re caught open. Each piece covers one kind of disaster, shown beneath it.</p><ol class="how"><li>Buy it now, and it goes in your bag.</li><li>Draw it during the day. It takes up a space on your shelf.</li><li>If you’re caught open and it matches any of that day’s disasters, you keep all your coins and points.</li></ol><p>It only protects your shop, and it goes back in your bag afterwards.</p><div class="goods">${TOOLS.map((t) => good(t, false, Object.entries(EVENTS).find(([, x]) => x.tool === t))).join('')}</div></section>
   <section><h3>House special <small>${coin(RULES.price.special)}</small></h3><p>Pick two ingredients. Every doughnut you sell with both pays ${RULES.special[0]} more coin and ${RULES.special[1]} more points.</p>${p.specials.length ? `<p>You have: ${p.specials.map(nameOf).join('; ')}</p>` : ''}
     <div class="goods" style="--s:44px;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px">${INGREDIENTS.map((t) => `<button class="good ${pair.includes(t) ? 'on' : ''}" style="--s:min(44px,9vw)" data-pick="${t}" aria-label="${nameOf(t)}" aria-pressed="${pair.includes(t)}">${tok(t)}</button>`).join('')}</div>
     <button class="btn teal" data-special ${q && G.canBuy(p, q) ? '' : 'disabled'}>${pair.length < 2 ? 'Pick two' : !q ? 'Those two can’t be a special' : p.specials.some((x) => x.join() === q.join()) ? 'You already have that one' : 'Add ' + nameOf(q)}</button></section>

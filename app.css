@@ -249,3 +249,13 @@ details{font-size:16px;padding:4px 0}summary{min-height:32px}ol{margin:4px 0;pad
 .gcontents{display:grid;gap:2px;max-width:440px;margin:0 auto;width:100%}.gcontents h3{font-size:24px;padding:14px 0 4px}
 .gline{text-align:left;min-height:44px;padding:8px 10px 5px;border-radius:9px;font-size:17px;border-bottom:1px solid #dccdaa}.gline[aria-current]{background:#f3d58a}
 @media (max-height:660px){#guide main{padding-top:14px;gap:12px}#guide main h2{font-size:29px}.gwords{font-size:17px}.gbig{--s:80px;width:92px}.gtrouble span{width:46px;height:46px}.gfig .card{width:200px}}
+.joinup{width:100%;display:flex;justify-content:center;align-items:center;gap:7px;margin-bottom:9px;padding-block:4px 3px;min-height:46px}.joinup .star{font-size:15px}
+.gjoin .gsum{--s:62px;gap:9px}.gjoin .garr{border:9px solid transparent;border-left:13px solid var(--plum);border-right:0}
+.slot.safe{box-shadow:0 0 0 4px var(--teal),0 0 0 7px #d9f0e6}.slot.safe::before{content:"Safe";position:absolute;z-index:1;bottom:-7px;left:50%;transform:translateX(-50%);background:var(--teal);color:#fff;border-radius:7px;padding:3px 7px 0;font-size:12px;line-height:1.2}
+.trouble span.safe{border-color:#8fe0c8;box-shadow:0 0 0 3px var(--teal)}
+@media (max-height:660px){.say:has(+.joinup){min-height:0;padding-bottom:4px}.say:has(+.joinup)>span:not(.slot){display:none}.joinup{margin-bottom:6px}}
+.covers{display:grid;justify-items:center;gap:3px;font-size:13px;line-height:1.1;color:var(--plum);margin-top:3px}.covers img{width:34px;height:34px;border-radius:50%;border:2px solid var(--plum);object-fit:cover}
+.even .how{margin:0;font-size:16px}
+.gsteps{list-style:none;padding:0;margin:0;display:grid;gap:12px;width:100%;max-width:420px;font-size:17px;--s:54px}.gsteps li{display:grid;grid-template-columns:62px 1fr;gap:12px;align-items:center}.gsteps li>:first-child{justify-self:center}.gsteps .coin{font-size:26px}.gsteps .slot{background:#c98f5e}
+.gevs{display:flex;gap:10px}.gevs .gev{display:grid;justify-items:center;text-align:center;font-size:16px;width:96px}
+.seg .btn small{display:block;font:600 13px/1.2 var(--jos)}.seg .btn{padding-inline:4px}

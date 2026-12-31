@@ -2,7 +2,7 @@
 // weigh up every customer by how likely the bag is to give what is missing.
 import { RULES, STAFF, EVENTS, FILLINGS, GLAZES, TOPPINGS, INGREDIENTS, WILDS, TOOLS, PAIRS } from './rules.js';
 import { CUSTOMERS } from './customers.js';
-import { random, kind, isWild, isIngredient, isEvent, eventOf, pointsOf, orderOf, plan, payFor, fits, custsFor, serve as doServe, saved, works, buy, priceOf, removeOne, payStaff } from './engine.js';
+import { random, kind, isWild, isIngredient, isEvent, eventOf, pointsOf, orderOf, plan, payFor, fits, custsFor, serve as doServe, saved, works, buy, priceOf, removeOne, payStaff, daysOf } from './engine.js';
 
 // Trained by the simulator (bot-10day-merge.json).
 const MIND = {
@@ -11,7 +11,7 @@ const MIND = {
   again: 0.462, stopShoppingDays: 2,
 };
 const TYPE = { f: FILLINGS, g: GLAZES, t: TOPPINGS };
-const coinWorth = (s) => (s.day >= RULES.days - 1 ? 1 / RULES.coinsPerPoint : MIND.coinEarly + (MIND.coinLate - MIND.coinEarly) * s.day / Math.max(1, RULES.days - 2));
+const coinWorth = (s) => (s.day >= daysOf(s) - 1 ? 1 / RULES.coinsPerPoint : MIND.coinEarly + (MIND.coinLate - MIND.coinEarly) * s.day / Math.max(1, daysOf(s) - 2));
 const worth = (s, p, o) => { const [c, v] = payFor(p, o); return c * coinWorth(s) + v; };
 function inBag(p) {
   const n = Object.fromEntries(INGREDIENTS.map((x) => [x, 0]));
@@ -141,8 +141,8 @@ export function evening(s, p) {
     for (const id of p.staff.slice().sort((a, b) => W[b] - W[a])) if (STAFF[id].wage <= purse) { purse -= STAFF[id].wage; pay.push(id); }
     payStaff(p, pay);
   }
-  if (s.day >= RULES.days - 1 - MIND.stopShoppingDays) return bought;
-  const own = (f) => p.own.filter(f).length, left = RULES.days - 1 - s.day, d = MIND.again;
+  if (s.day >= daysOf(s) - 1 - MIND.stopShoppingDays) return bought;
+  const own = (f) => p.own.filter(f).length, left = daysOf(s) - 1 - s.day, d = MIND.again;
   for (let guard = 0; guard < 40; guard++) {
     const has = (t) => own((x) => x === t);
     const list = [

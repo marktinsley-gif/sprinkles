@@ -41,7 +41,7 @@ export class Host {
       },
     };
   }
-  async fresh(name, who) { this.table = HostTable.fresh(makeCode(), name, who, this.events()); await this.table.open(); this.keep(); }
+  async fresh(name, who, days) { this.table = HostTable.fresh(makeCode(), name, who, days, this.events()); await this.table.open(); this.keep(); }
   /** Opens a saved table under its old code. The connection server can hold on to a code for a minute after a page dies. */
   async reopen(d) {
     this.table = HostTable.restore(d.table, this.events());
@@ -54,11 +54,12 @@ export class Host {
   }
   keep() { if (!this.gone) this.store.set('host', { at: Date.now(), table: this.table.save(), game: this.auth?.s ?? null }); }
   play(state) { this.auth = new Authority(state, (i, f) => (i === 0 ? this.on.frame(mineFirst(f)) : this.table.send(i, { t: 'f', g: this.table.gid, f })), () => this.keep()); }
-  start() { this.table.begin(); const seats = this.table.seats; this.play(G.newGame({ names: seats.map((s) => s.name), people: seats.map((s) => (s.kind === 'bot' ? '' : s.who ?? '')), humans: seats.map((s) => s.kind !== 'bot') })); this.auth.run(); }
+  start() { this.table.begin(); const seats = this.table.seats; this.play(G.newGame({ names: seats.map((s) => s.name), people: seats.map((s) => (s.kind === 'bot' ? '' : s.who ?? '')), humans: seats.map((s) => s.kind !== 'bot'), days: this.table.days })); this.auth.run(); }
   again() { this.auth = null; this.table.again(); this.keep(); this.table.lobby(); this.on.table(); }
   send(a) { const no = this.auth.act(0, a); if (no) this.on.refused(no); }
   get code() { return this.table?.code; }
   get seats() { return this.table?.list() ?? []; }
+  get days() { return this.table?.days; }
   get you() { return 0; }
   up() { return !!this.table?.room?.up(); }
   leave() { this.gone = true; this.store.set('host', null); this.table?.close(); }
@@ -74,7 +75,7 @@ export class Guest {
   }
   data(m) {
     if (this.gone) return;
-    if (m.t === 'lobby' && Array.isArray(m.seats)) { this.problem = ''; this.seats = m.seats; this.you = m.you; this.on.table(true); }
+    if (m.t === 'lobby' && Array.isArray(m.seats)) { this.problem = ''; this.seats = m.seats; this.you = m.you; this.days = +m.days || 0; this.on.table(true); }
     if (m.t === 'f' && m.f?.s?.players) { this.problem = ''; const isNew = this.gid !== m.g; this.gid = m.g; this.on.frame(mineFirst(m.f), isNew); }
     if (m.t === 'no') this.on.refused(String(m.why));
     if (m.t === 'full') { this.problem = m.started ? 'That game has started, and every seat is taken.' : 'That table is full.'; this.on.table(); }

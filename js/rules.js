@@ -1,6 +1,7 @@
 // Every number and rules switch in the game. Change the game here.
 export const RULES = {
-  days: 10,
+  lengths: { Short: 6, Medium: 8, Long: 10 }, // days in a game: chosen at the start
+  days: 8,             // unless somebody chooses
   queue: 5,            // customers waiting in the street
   trays: 2,            // doughnuts in progress
   shelf: 4,            // supply shelf spaces
@@ -9,7 +10,6 @@ export const RULES = {
   copiesPerEvent: 2,   // 1 or 2: each event has two pictures
   pay: { 1: [3, 1], 2: [5, 3], 3: [7, 5] }, // ingredients: [coins, points]
   special: [1, 3],     // extra coins and points for a house special
-  savedCoins: 2,       // extra coins when your equipment saves the day
   extraShelf: 2,       // spaces an Extra Shelf adds for the day
   biggestPoints: 10,   // largest points token
   coinsPerPoint: 3,    // at the very end

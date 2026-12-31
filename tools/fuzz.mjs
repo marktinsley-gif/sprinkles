@@ -9,8 +9,8 @@ const rnd = (n) => { R = (R * 48271) % 2147483647; return R % n; };
 const any = (x) => x[rnd(Math.max(1, x.length))];
 const goods = [...INGREDIENTS, ...WILDS, ...TOOLS, 'shelf', 'tray', 'comein', 'point', ...Object.keys(STAFF)];
 const TRY = {
-  decide: ['undo', 'close', 'draw', 'draw', 'draw', 'draw', 'taster', 'reserve', 'move', 'scraper', 'tidier', 'worrier', 'improviser', 'throw'],
-  taste: ['undo', 'keepOne'], reserve: ['undo', 'reserve'], room: ['undo', 'move', 'throw', 'tidier', 'throwDough'],
+  decide: ['undo', 'combine', 'combine', 'close', 'draw', 'draw', 'draw', 'draw', 'taster', 'reserve', 'move', 'scraper', 'tidier', 'worrier', 'improviser', 'throw'],
+  taste: ['undo', 'keepOne'], reserve: ['undo', 'combine', 'combine', 'reserve'], room: ['undo', 'combine', 'combine', 'move', 'throw', 'tidier', 'throwDough'],
   serve: ['serve', 'undo', 'serve', 'serve', 'doneServing', 'scraper', 'improviser', 'tidier', 'move'],
   keep: ['undo', 'keep'], evening: ['pay', 'buy', 'buy', 'buy', 'buy', 'undo', 'sleep'],
 };
@@ -28,17 +28,18 @@ for (let g = 1; g <= N; g++) {
       waits[w] = (waits[w] || 0) + 1;
       const doughToo = a === 'throwDough' || a === 'scraper';
       const move = {
-        do: a === 'throwDough' ? 'throw' : a, index: rnd(3), card: any([...s.queue, ...p.reserved]), from: rnd(5) ? rnd(6) : 'hand', to: rnd(3),
+        do: a === 'throwDough' ? 'throw' : a, index: rnd(3), a: rnd(6) ? rnd(6) : 'hand', b: rnd(6) ? rnd(6) : 'hand', card: any([...s.queue, ...p.reserved]), from: rnd(5) ? rnd(6) : 'hand', to: rnd(3),
         dough: doughToo ? rnd(2) : undefined, indexes: [rnd(4), rnd(4)], into: any(INGREDIENTS), what: any(['coins', 'points']),
         staff: p.staff.filter(() => rnd(2)), item: rnd(5) ? any(goods) : any(PAIRS),
       };
-      const before = JSON.stringify(s);
+      const before = JSON.stringify(s), pts = G.bagPoints(p);
       const back = [...(s.past ?? [])].reverse().find((x) => x.by === i);
       try { G.act(s, i, move); if (a === 'undo' && back.full) { const { past, ...now } = s; if (JSON.stringify(now) !== back.was) throw new TypeError('undo missed something'); fulls++; } used[a] = (used[a] || 0) + 1; } catch (err) {
         if (err instanceof TypeError) throw err;
         refused[a] = (refused[a] || 0) + 1;
         if (JSON.stringify(s) !== before) throw new Error('a refused move changed the game: ' + a);
       }
+      if (G.bagPoints(s.players[i]) !== pts && a === 'combine') throw new Error('points went missing');
       if (p.coins < 0) throw new Error('debt');
       for (const d of p.dough) {
         const kinds = new Set(d.map(G.kind));

@@ -13,7 +13,7 @@ const PART = process.argv[2][0]; const BASE = process.argv[3] || 'http://localho
   await H.waitForFunction(() => document.querySelectorAll('.seat.friend').length === 2, null, { timeout: 15000 }); await shot(H, 'lobby'); await Z.waitForTimeout(300); await shot(Z, 'lobby-friend');
   log('seats', (await H.$$eval('.seat', (e) => e.map((x) => x.textContent))).join(' | '));
   await H.click('[data-open]');
-  const state = (p) => p.evaluate(() => { dbg.RULES.days = 5; const s = dbg.s; return s && { w: s.wait?.what, run: dbg.running, day: s.day, ph: s.phase, on: s.waitingOn, ev: s.events.length, res: s.players[0].reserved.length, names: s.players.map((q) => q.name + (q.human ? '' : '*')), over: s.phase === 'over' }; }).catch(() => null);
+  const state = (p) => p.evaluate(() => { const s = dbg.s; return s && { w: s.wait?.what, run: dbg.running, day: s.day, ph: s.phase, on: s.waitingOn, ev: s.events.length, res: s.players[0].reserved.length, names: s.players.map((q) => q.name + (q.human ? '' : '*')), over: s.phase === 'over' }; }).catch(() => null);
   const k = {}; const did = {}; let fails = 0;
   const act = async (p, st) => {
     const n = (k[p.who] = (k[p.who] || 0) + 1);

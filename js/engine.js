@@ -63,6 +63,8 @@ export function payFor(p, order) {
 export const custsFor = (s, p) => [...s.queue.filter((c) => !s.taken.includes(c) && !p.servedNow.includes(c)), ...p.reserved];
 export const servable = (s, p) => custsFor(s, p).filter((c) => plan(p, orderOf(c))?.missing.length === 0);
 export const works = (p, id) => p.staff.includes(id) && !p.strike.includes(id) && !p.used.includes(id);
+/** Which of today's events (by id) this player's shelf protects them from. */
+export const coveredBy = (s, p) => [...new Set(s.events.map((e) => eventOf(e).id))].filter((id) => p.shelf.includes(EVENTS[id].tool));
 export const saved = (s, p) => s.events.some((e) => p.shelf.includes(EVENTS[eventOf(e).id].tool));
 
 /** Would Winston or Priya let this player serve somebody? */
@@ -83,9 +85,13 @@ export function staffCouldHelp(s, p) {
 }
 
 // ---- setting up ----
-export function newGame({ names, people = [], humans = [true], seed = Date.now() | 0 }) {
+/** How many days this game lasts. Games saved before there was a choice were ten days. */
+export const daysOf = (s) => s.days ?? 10;
+/** What each shop has been up to, for the last page: customers served, ingredients binned, disasters lived through, takings lost. */
+const taleOf = (p) => (p.tale ??= { sold: [], binned: 0, trouble: 0, lostCoins: 0, lostPoints: 0 });
+export function newGame({ names, people = [], humans = [true], days = RULES.days, seed = Date.now() | 0 }) {
   const s = {
-    version: VERSION, seed, day: 0, phase: 'dawn', waits: {}, round: 0, turn: [], queue: [], deck: [], events: [], taken: [],
+    version: VERSION, seed, days, day: 0, phase: 'dawn', waits: {}, round: 0, turn: [], queue: [], deck: [], events: [], taken: [],
     players: names.map((name, i) => ({
       name, who: people[i] ?? '', human: !!humans[i], own: RULES.startBag.slice(), coins: 0, staff: [], strike: [], specials: [], history: [],
       bag: [], shelf: [], dough: [], reserved: [], used: [], hand: [], servedNow: [],
@@ -138,8 +144,30 @@ function placeNext(s) {
   }
   return null;
 }
+// ---- putting points together ----
+const small = (t) => pointsOf(t) > 0 && pointsOf(t) < RULES.biggestPoints;
+/** Two points tokens on the shelf (or one just drawn, 'hand') that could be combined; ones that free a space come first.
+ *  A token in hand needs a pair that makes one token, since the shelf is full. */
+export function pointsPair(p) {
+  const at = [...p.shelf.keys(), ...(p.hand.length === 1 ? ['hand'] : [])].filter((k) => small(k === 'hand' ? p.hand[0] : p.shelf[k]));
+  let best = null;
+  at.forEach((a, x) => at.slice(x + 1).forEach((b) => { const sum = pairSum(p, a, b), v = sum <= RULES.biggestPoints ? 100 + sum : sum; if (b === 'hand' && sum > RULES.biggestPoints) return; if (!best || v > best.v) best = { v, a, b, sum }; }));
+  return best;
+}
+const pairSum = (p, a, b) => [a, b].reduce((n, k) => n + pointsOf(k === 'hand' ? p.hand[0] : p.shelf[k]), 0);
+/** 4 and 5 become a 9; 6 and 8 become a 10 and a 4. The bag keeps the new tokens. a is on the shelf, b may be in hand. */
+function combine(s, i, a, b) {
+  const p = s.players[i], was = [p.shelf[a], b === 'hand' ? p.hand[0] : p.shelf[b]], sum = pairSum(p, a, b), big = Math.min(sum, RULES.biggestPoints), rest = sum - big;
+  for (const t of was) removeOne(p.own, t);
+  p.own.push('p' + big, ...(rest ? ['p' + rest] : []));
+  p.shelf[a] = 'p' + big;
+  if (b === 'hand') p.hand = rest ? ['p' + rest] : []; else if (rest) p.shelf[b] = 'p' + rest; else p.shelf.splice(b, 1);
+  return { t: 'combine', i, was, now: ['p' + big, ...(rest ? ['p' + rest] : [])] };
+}
+
 function placeFor(s, i) {
   const p = s.players[i];
+  if (!p.human && p.open) { const q = pointsPair(p); if (q) return combine(s, i, q.a, q.b); } // there is never a reason not to
   if (!p.hand.length || !p.open) { p.hand = []; removeOne(s.turn, i); return { t: 'quiet' }; }
   if (p.hand.length > 1) { // Keith's three
     if (p.human) return wait(s, i, 'taste');
@@ -156,12 +184,12 @@ function placeFor(s, i) {
     if (p.human) return wait(s, i, 'reserve');
     return reserve(s, i, bot.reserve(s, p));
   }
-  if (p.shelf.length < p.space) { p.shelf.push(t); p.hand = []; return { t: 'shelve', i, token: t }; }
-  if (!isIngredient(t) && !p.shelf.some(isIngredient)) { // nothing may be thrown away
+  if (p.shelf.length < p.space) { p.shelf.push(t); p.hand = []; if (s.round && small(t)) p.newPoints = true; return { t: 'shelve', i, token: t }; }
+  if (!isIngredient(t) && !p.shelf.some(isIngredient) && !(pointsPair(p)?.sum <= RULES.biggestPoints)) { // nothing may be thrown away
     p.hand = []; p.open = false; p.how = 'full'; return { t: 'full', i };
   }
   if (p.human) return wait(s, i, 'room');
-  return bot.makeRoom(s, p);
+  const e = bot.makeRoom(s, p); taleOf(p).binned += e.tokens?.length ?? 0; return e;
 }
 function drawAgain(s, i, was) {
   const p = s.players[i]; p.hand = [];
@@ -185,14 +213,14 @@ export function serve(s, i, card, m = plan(s.players[i], orderOf(card))) {
   if (m.dough >= 0) p.dough.splice(m.dough, 1);
   if (!removeOne(p.reserved, card)) p.servedNow.push(card);
   const [coins, points] = payFor(p, orderOf(card));
-  p.coinsToday += coins; p.pointsToday += points; p.served += 1; s.anyServed = true;
+  p.coinsToday += coins; p.pointsToday += points; p.served += 1; s.anyServed = true; taleOf(p).sold.push(card);
   return { t: 'serve', i, card, coins, points };
 }
 
 // ---- the end of the day ----
 export const wagesDue = (p) => p.staff.reduce((n, id) => n + STAFF[id].wage, 0);
-function addPoints(p, n) { // swap every points token for the biggest possible
-  let total = bagPoints(p) + n; p.own = p.own.filter((t) => !pointsOf(t));
+function addPoints(p, n) { // as few new tokens as possible. Older ones stay as they are: see combine()
+  let total = n;
   while (total > 0) { const v = Math.min(total, RULES.biggestPoints); p.own.push('p' + v); total -= v; }
 }
 function settle(s) {
@@ -200,10 +228,10 @@ function settle(s) {
     p.coins += p.coinsToday; addPoints(p, p.pointsToday); p.strike = [];
     p.history.push({ served: p.served, coins: p.coinsToday, points: p.pointsToday, how: p.how });
     for (const z of ['shelf', 'dough', 'reserved', 'hand']) p[z] = [];
-    p.bag = p.own.slice(); p.paid = !p.staff.length || s.day === RULES.days - 1; // no wages on the last day
+    p.bag = p.own.slice(); p.paid = !p.staff.length || s.day === daysOf(s) - 1; // no wages on the last day
     return { i, how: p.how, served: p.served, coins: p.coinsToday, points: p.pointsToday };
   });
-  s.phase = s.day === RULES.days - 1 ? 'finish' : 'evening';
+  s.phase = s.day === daysOf(s) - 1 ? 'finish' : 'evening';
   return { t: 'dusk', rows };
 }
 export function canBuy(p, item) { return p.coins >= priceOf(item) && !(STAFF[item] && p.staff.includes(item)) && !(Array.isArray(item) && p.specials.some((x) => x.join() === item.join())); }
@@ -246,7 +274,7 @@ function finish(s) {
 // Every choice a person makes can be taken back until something new is revealed: a token, a card, or Sandra's peek.
 // Each entry in s.past holds the game before one choice. While nobody else has chosen anything since (full), all of it
 // comes back. After that only the player's own shop does, and only if the choice didn't hand the turn on (local).
-const OWN = ['shelf', 'dough', 'hand', 'used', 'bag', 'own', 'coins', 'staff', 'strike', 'specials', 'paid'];
+const OWN = ['shelf', 'dough', 'hand', 'used', 'bag', 'own', 'coins', 'staff', 'strike', 'specials', 'paid', 'tale'];
 const lastOf = (s, i) => (s.past ?? []).findLast((x) => x.by === i);
 const forget = (s, keep) => { s.past = (s.past ?? []).filter(keep); };
 export const canUndo = (s, i) => { const x = lastOf(s, i); return !!x && (x.full || (x.local && !!s.waits[i])); };
@@ -304,8 +332,8 @@ function tick(s) {
       const i = s.turn.find((x) => !s.waits[x]), p = s.players[i];
       if (!p) return null;
       if (p.human) {
-        if (!p.doneServing && (servable(s, p).length || staffCouldHelp(s, p))) { wait(s, i, 'serve'); return { t: 'quiet' }; }
-        p.doneServing = false; removeOne(s.turn, i); return { t: 'quiet' };
+        if (!p.doneServing && (servable(s, p).length || staffCouldHelp(s, p) || (p.newPoints && pointsPair(p)))) { wait(s, i, 'serve'); return { t: 'quiet' }; }
+        p.doneServing = false; p.newPoints = false; removeOne(s.turn, i); return { t: 'quiet' };
       }
       const e = bot.serve(s, i); if (e) return e;
       removeOne(s.turn, i); return { t: 'quiet' };
@@ -321,7 +349,7 @@ function tick(s) {
         const [c] = s.deck.splice(at, 1); if (setup && at < s.deck.length) shuffle(s, s.deck);
         for (const p of s.players) p.peek = null;
         if (!isEvent(c)) { s.queue.push(c); return { t: 'flip', card: c }; }
-        s.events.push(c);
+        s.events.push(c); for (const i of open) taleOf(s.players[i]).trouble += 1;
         if (s.events.length >= RULES.endsOnEvent) { s.phase = 'caught'; s.turn = open; }
         return { t: 'flip', card: c, nth: s.events.length };
       }
@@ -332,7 +360,7 @@ function tick(s) {
       if (!s.turn.length) return settle(s);
       const i = s.turn.find((x) => !s.waits[x]), p = s.players[i];
       if (!p) return null;
-      if (saved(s, p)) { p.coinsToday += RULES.savedCoins; p.how = 'saved'; p.open = false; removeOne(s.turn, i); return { t: 'saved', i }; }
+      if (saved(s, p)) { p.how = 'saved'; p.open = false; removeOne(s.turn, i); return { t: 'saved', i }; }
       if (p.human && p.coinsToday && p.pointsToday) { wait(s, i, 'keep'); return { t: 'quiet' }; }
       return keep(s, i, p.human ? 'coins' : bot.keep(s, p));
     }
@@ -350,6 +378,7 @@ function tick(s) {
 }
 function keep(s, i, what) {
   const p = s.players[i], lost = what === 'coins' ? p.pointsToday : p.coinsToday;
+  taleOf(p)[what === 'coins' ? 'lostPoints' : 'lostCoins'] += lost;
   if (what === 'coins') p.pointsToday = 0; else p.coinsToday = 0;
   p.how = 'caught'; p.open = false; removeOne(s.turn, i);
   return { t: 'caught', i, what, lost };
@@ -392,13 +421,20 @@ function choose(s, i, a) {
       if (inHand) p.hand = []; else p.shelf.splice(a.from, 1);
       return roomNow(s, i, w, { t: 'move', i, token: t });
     }
+    case 'combine': {
+      const [x, y] = a.a === 'hand' ? [a.b, 'hand'] : [a.a, a.b], ok = (k) => (k === 'hand' ? w === 'room' && p.hand.length === 1 && small(p.hand[0]) : small(p.shelf[k]));
+      if (!freely || x === y || x === 'hand' || !ok(x) || !ok(y) || (y === 'hand' && pairSum(p, x, y) > RULES.biggestPoints)) no('Those can’t be put together');
+      const e = combine(s, i, x, y);
+      if (w === 'serve') delete s.waits[i]; // if there is nothing else to do, the day moves on
+      return roomNow(s, i, w, e);
+    }
     case 'throw': {
       if (w !== 'room') no('You only throw things away when there’s no room');
-      if (a.dough !== undefined) { if (!p.dough[a.dough]) no('Nothing there'); const [d] = p.dough.splice(a.dough, 1); return { t: 'throw', i, tokens: d }; }
+      if (a.dough !== undefined) { if (!p.dough[a.dough]) no('Nothing there'); const [d] = p.dough.splice(a.dough, 1); taleOf(p).binned += d.length; return { t: 'throw', i, tokens: d }; }
       const t = a.from === 'hand' ? p.hand[0] : p.shelf[a.from];
       if (!isIngredient(t)) no('You never throw away points or equipment');
       if (a.from === 'hand') p.hand = []; else p.shelf.splice(a.from, 1);
-      return roomNow(s, i, w, { t: 'throw', i, tokens: [t] });
+      taleOf(p).binned += 1; return roomNow(s, i, w, { t: 'throw', i, tokens: [t] });
     }
     case 'serve': {
       if (w !== 'serve') no('Not now');

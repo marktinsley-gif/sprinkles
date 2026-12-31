@@ -1,8 +1,8 @@
-// node tools/sim.mjs 50 3 : computer shops play whole games; prints averages and checks nothing goes missing
+// node tools/sim.mjs 50 3 8 (games, shops, days): computer shops play whole games; prints averages and checks nothing goes missing
 import { newGame, step, bagPoints } from '../js/engine.js';
-const N = +process.argv[2] || 50, n = +process.argv[3] || 3, S = { rounds: 0, days: 0, served: Array(10).fill(0), how: {}, score: 0, pts: Array(10).fill(0) }; let buys = {};
+const N = +process.argv[2] || 50, n = +process.argv[3] || 3, D = +process.argv[4] || 8, S = { rounds: 0, days: 0, served: Array(D).fill(0), how: {}, score: 0, pts: Array(D).fill(0) }; let buys = {};
 for (let g = 1; g <= N; g++) {
-  const s = newGame({ names: Array.from({ length: n }, (_, i) => 'B' + i), humans: [], seed: g * 7919 });
+  const s = newGame({ names: Array.from({ length: n }, (_, i) => 'B' + i), humans: [], days: D, seed: g * 7919 });
   for (let k = 0; ; k++) {
     const d = s.day, r = s.round, e = step(s); if (!e) break; if (k > 60000) throw new Error('stuck in ' + s.phase);
     if (e.t === 'dusk') { S.rounds += r; S.days++; for (const x of e.rows) { S.served[d] += x.served; S.pts[d] += x.points; S.how[x.how] = (S.how[x.how] || 0) + 1; } }

@@ -4,8 +4,9 @@
 // deck or what is in anybody else's bag. Taken from Not to Yield, and changed to fit.
 //
 // For local tests, ?peerserver=host:port points at a private PeerJS server, and &beat=ms hurries the heartbeat.
+import { RULES } from './rules.js';
 
-export const PROTOCOL = 3; // raise this whenever the rules, the maps or these messages change
+export const PROTOCOL = 5; // raise this whenever the rules, the maps or these messages change
 const PREFIX = 'sprinkles-table-';
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const BEAT_MS = +new URLSearchParams(globalThis.location?.search).get('beat') || 4000; // both ends say "still here" this often: a page that dies sends no goodbye
@@ -103,6 +104,7 @@ export function cleanAction(a) {
     case 'reserve': case 'serve': return take('card', word) ? o : null;
     case 'move': return take('from', place) && take('to', int) ? o : null;
     case 'throw': return take(a.dough !== undefined ? 'dough' : 'from', a.dough !== undefined ? int : place) ? o : null;
+    case 'combine': return take('a', place) && take('b', place) ? o : null;
     case 'scraper': return take('dough', int) && take('index', int) ? o : null;
     case 'tidier': return take('indexes', (v) => list(v, int)) ? o : null;
     case 'improviser': return take('from', int) && take('into', word) ? o : null;
@@ -118,10 +120,10 @@ const bot = (n, kind = 'bot') => ({ kind, name: SHOPS[n - 1] ?? '', id: null, to
 
 /** The host's list of who sits where. app.js owns the game itself and is told when something changes. */
 export class HostTable {
-  constructor(code, on) { this.code = code; this.on = on; this.seats = []; this.started = false; this.gid = null; this.room = null; this.timers = new Map(); this.closed = false; }
-  static fresh(code, name, who, on) { const t = new HostTable(code, on); t.seats = [{ ...bot(0, 'host'), name, who }, bot(1), bot(2, 'empty'), bot(3, 'empty')]; return t; }
-  static restore(d, on) { const t = new HostTable(d.code, on); Object.assign(t, { seats: d.seats.map((s) => ({ ...s, id: null })), started: d.started, gid: d.gid }); return t; }
-  save() { return { code: this.code, started: this.started, gid: this.gid, seats: this.seats.map((s) => ({ ...s, id: null })) }; }
+  constructor(code, on) { this.code = code; this.on = on; this.days = RULES.days; this.seats = []; this.started = false; this.gid = null; this.room = null; this.timers = new Map(); this.closed = false; }
+  static fresh(code, name, who, days, on) { const t = new HostTable(code, on); t.days = days; t.seats = [{ ...bot(0, 'host'), name, who }, bot(1), bot(2, 'empty'), bot(3, 'empty')]; return t; }
+  static restore(d, on) { const t = new HostTable(d.code, on); Object.assign(t, { seats: d.seats.map((s) => ({ ...s, id: null })), started: d.started, gid: d.gid, days: d.days ?? RULES.days }); return t; }
+  save() { return { code: this.code, days: this.days, started: this.started, gid: this.gid, seats: this.seats.map((s) => ({ ...s, id: null })) }; }
   async open() {
     const room = await hostRoom(this.code, { data: (id, m) => this.data(id, m), gone: (id) => this.gone(id), status: () => this.on.change() });
     if (this.closed) return room.close();
@@ -161,12 +163,13 @@ export class HostTable {
   clearAway(s) { clearTimeout(this.timers.get(s)); if (s.away) { s.away = false; this.on.away(this.seats.indexOf(s), false); } }
   /** Lobby only: a seat without a friend is a computer shop or empty. */
   toggle(i) { const s = this.seats[i]; if (!this.started && s && ['bot', 'empty'].includes(s.kind)) { s.kind = s.kind === 'bot' ? 'empty' : 'bot'; this.on.change(); } }
+  setDays(n) { if (!this.started) { this.days = n; this.on.change(); } }
   /** Start: empty chairs go. Seat numbers then match the players in the game. */
   begin() { this.seats = this.seats.filter((s) => s.kind !== 'empty'); this.started = true; this.gid = randomId(); }
   /** Back to the lobby for another game with the same friends. */
   again() { this.started = false; for (const s of [...this.seats]) { clearTimeout(this.timers.get(s)); s.away = false; if (s.kind === 'friend' && !s.id) this.seats.splice(this.seats.indexOf(s), 1); } while (this.seats.length < 4) this.seats.push(bot(this.seats.length, 'empty')); this.seats.forEach((s, i) => { s.n = i; if (s.kind !== 'friend' && i) s.name = SHOPS[i - 1]; }); }
   list() { return this.seats.map((s) => ({ kind: s.kind, name: s.name, who: s.kind === 'host' || s.kind === 'friend' ? s.who ?? '' : '', away: s.away, here: s.kind !== 'friend' || !!s.id })); }
   send(i, m) { if (this.seats[i]?.id) this.room?.send(this.seats[i].id, m); }
-  lobby() { if (this.started) return; this.seats.forEach((s, i) => this.send(i, { t: 'lobby', you: i, seats: this.list() })); }
+  lobby() { if (this.started) return; this.seats.forEach((s, i) => this.send(i, { t: 'lobby', you: i, seats: this.list(), days: this.days })); }
   close() { this.closed = true; this.timers.forEach((x) => clearTimeout(x)); this.seats.forEach((s, i) => this.send(i, { t: 'closed' })); setTimeout(() => this.room?.close(), 300); }
 }
