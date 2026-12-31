@@ -86,14 +86,16 @@ const PAGES = () => [
   ['The evening', 'Pay your staff first', fig(`<div class="gwage">${Object.keys(STAFF).slice(0, 3).map((id) => `<span><img src="img/s/${id}-t.webp" alt="">${coin(STAFF[id].wage)}</span>`).join('')}</div>`),
     `<p>Every evening your staff want their wages, before you go shopping. ${new Set(Object.values(STAFF).map((x) => x.wage)).size === 1 ? `That’s ${many(STAFF.taster.wage, 'coin')} each.` : 'It’s on their card.'}</p><p>Anyone you don’t pay goes <b>on strike</b> tomorrow. They’ll be back the day after.</p>`],
   ['The evening', 'Go shopping', fig(price(tok('raspberry'), R.price.ingredient, 'An ingredient') + price(tok(WILDS[1]), R.price.wild, 'A wild ingredient. It counts as any of its type.') + price(tok(TOOLS[0]), R.price.equipment, 'Equipment') + price(tok('point'), R.price.point, 'A point'), 'glist'),
-    '<p>Spend your coins on anything you like. New tokens go <b>straight into your bag</b>, ready for tomorrow.</p><p>You can save coins for another day too.</p>'],
+    '<p>Spend your coins on anything you like. New tokens go <b>straight into your bag</b>, ready for tomorrow.</p><p>Spend them tonight: <b>coins don’t keep</b>. Any you have left when you go to bed are lost, and tomorrow starts from nothing.</p>'],
+  ['The evening', 'Wild ingredients', fig(`<div class="gchoice">${tok('wildg')}${arrow}${GLAZES.map((t) => tok(t)).join('')}</div>`),
+    '<p>A wild ingredient can be <b>any</b> of its type. This one is any glaze.</p><p>On your <b>shelf</b> it stays wild, and turns into whatever a customer needs when you serve them.</p><p>If you put it on a <b>tray</b>, you have to choose what it is, and it stays that way for the day.</p>'],
   ['The evening', 'Handy things', fig(['shelf', 'tray', 'comein'].map((t) => price(tok(t), R.price[t], `<b>${nameOf(t)}</b><br>${{ shelf: `${Word(R.extraShelf)} more shelf spaces today.`, tray: 'Room for one more doughnut today.', comein: 'Choose a customer to wait inside your shop. Only you can serve them.' }[t]}`)).join(''), 'glist'),
     '<p>These go in your bag as well. When you draw one, it works at once, and then you <b>draw again</b>.</p>'],
   ['The evening', 'House specials', fig(`<div class="gsum">${label('raspberry')}<i>+</i>${label('sprinkles')}</div>${arrow}<div class="gchoice">${coin('+' + R.special[0])}${star('+' + R.special[1])}</div>`),
     `<p>For ${R.price.special} coins, name any two ingredients as your house special.</p><p>From then on, <b>every</b> doughnut you sell with both of them pays you ${many(R.special[0], 'extra coin')} and ${many(R.special[1], 'extra point')}.</p>`],
 
   ['Winning', 'After the last day', fig(`${bag(['p10', 'p7', 'p10'])}<div class="gchoice">${coin(R.coinsPerPoint)}${arrow}${star(1)}</div>`),
-    `<p>Everyone empties their bags and adds up their points.</p><p>Every ${word(R.coinsPerPoint)} coins you have left are worth one more point. <b>Most points wins!</b></p>`],
+    `<p>Everyone empties their bags and adds up their points.</p><p>There’s no shopping after the last day, so every ${word(R.coinsPerPoint)} coins you made that day are worth one more point. <b>Most points wins!</b></p>`],
   ['Winning', 'That’s everything', fig('<img class="gpic gtall" src="img/back.webp" alt="Sprinkles">'),
     '<ul><li>Draw tokens and make what customers want.</li><li>Close before the third disaster.</li><li>Pay your staff, then go shopping.</li><li>Changed your mind? Tap <b>Undo</b>.</li></ul><p>You can open this again at any time from the menu.</p>'],
 ].map((p) => (p[1] === 'That’s everything' ? [p[0], p[1], p[2], p[3].replace('the third', `the ${['', 'first', 'second', 'third', 'fourth'][R.endsOnEvent] ?? 'last'}`)] : p));

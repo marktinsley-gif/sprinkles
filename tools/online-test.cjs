@@ -23,7 +23,7 @@ const PART = process.argv[2][0]; const BASE = process.argv[3] || 'http://localho
     if (w === 'decide') await click(st.ev === 2 ? '[data-do=close]' : '[data-do=draw]');
     else if (w === 'serve') { if (!await click('.cust.can')) await click('[data-do=doneServing]'); }
     else if (w === 'reserve') { if (await click('.street .pickme')) await click('[data-reserve]'); }
-    else if (w === 'room') { await click('.slot.full'); if (!(n % 3 && await click('.tray.can'))) await click('[data-bin]:not(:disabled)'); }
+    else if (w === 'room') { await click('.slot.full'); if (!(n % 3 && await click('.tray.can') && (await p.waitForTimeout(20), await click('[data-as]'), true))) await click('[data-bin]:not(:disabled)'); }
     else if (w === 'taste') await click('[data-do=keepOne]'); else if (w === 'keep') await click('[data-do=keep]');
     else if (await p.$('[data-pay]')) { if (await p.$('[data-pay]:disabled')) await click('[data-wage][aria-pressed=true]'); else await click('[data-pay]'); }
     else { if (n % 7 === 0) await click('[data-do=undo]'); if (await p.$('[data-buy]:not(:disabled)') && n % 6) await click('[data-buy]:not(:disabled)'); else await click('[data-sleep]'); }

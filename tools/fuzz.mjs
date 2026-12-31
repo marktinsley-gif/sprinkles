@@ -29,7 +29,7 @@ for (let g = 1; g <= N; g++) {
       const doughToo = a === 'throwDough' || a === 'scraper';
       const move = {
         do: a === 'throwDough' ? 'throw' : a, index: rnd(3), a: rnd(6) ? rnd(6) : 'hand', b: rnd(6) ? rnd(6) : 'hand', card: any([...s.queue, ...p.reserved]), from: rnd(5) ? rnd(6) : 'hand', to: rnd(3),
-        dough: doughToo ? rnd(2) : undefined, indexes: [rnd(4), rnd(4)], into: any(INGREDIENTS), what: any(['coins', 'points']),
+        dough: doughToo ? rnd(2) : undefined, indexes: [rnd(4), rnd(4)], into: any(INGREDIENTS), as: any(INGREDIENTS), what: any(['coins', 'points']),
         staff: p.staff.filter(() => rnd(2)), item: rnd(5) ? any(goods) : any(PAIRS),
       };
       const before = JSON.stringify(s), pts = G.bagPoints(p);
@@ -41,7 +41,9 @@ for (let g = 1; g <= N; g++) {
       }
       if (G.bagPoints(s.players[i]) !== pts && a === 'combine') throw new Error('points went missing');
       if (p.coins < 0) throw new Error('debt');
+      if (s.phase === "morning" && p.coins) throw new Error("coins kept overnight");
       for (const d of p.dough) {
+        if (d.some(G.isWild)) throw new Error('a wild on a tray without a name');
         const kinds = new Set(d.map(G.kind));
         if (!d.length || kinds.size !== d.length || (d.includes('sugar') && kinds.has('g'))) throw new Error('impossible doughnut ' + d);
       }

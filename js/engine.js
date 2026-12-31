@@ -35,6 +35,8 @@ export function fits(dough, t) {
   if (kind(t) === 'g' && dough.includes('sugar')) return false;
   return true;
 }
+/** What this token could be on this doughnut: itself, or for a wild, any of its type that fits. */
+export const couldBe = (dough, t) => (isWild(t) ? INGREDIENTS.filter((x) => kind(x) === kind(t)) : [t]).filter((x) => fits(dough, x));
 const covers = (t, order) => (isWild(t) ? order.some((x) => kind(x) === kind(t)) : order.includes(t));
 
 /** The best way for player p to make an order: { missing, dough (index or -1), take (shelf tokens) }, or null with no space. */
@@ -101,6 +103,7 @@ export function newGame({ names, people = [], humans = [true], days = RULES.days
 }
 const allCards = () => [...CUSTOMERS.map((c) => c.id), ...Object.keys(EVENTS).flatMap((e) => Array.from({ length: RULES.copiesPerEvent }, (_, k) => `!${e}${k}`))];
 
+/** Every day starts from nothing: coins not spent in the evening are gone. */
 function startDay(s) {
   s.deck = shuffle(s, allCards()); s.events = []; s.queue = []; s.taken = []; s.round = 0; s.anyServed = false;
   const aside = [];
@@ -108,7 +111,7 @@ function startDay(s) {
   s.deck.push(...aside); shuffle(s, s.deck);
   for (const p of s.players) {
     Object.assign(p, {
-      open: true, how: '', bag: p.own.slice(), shelf: [], dough: [], reserved: [], used: [], hand: [], servedNow: [], choice: null,
+      open: true, how: '', coins: 0, bag: p.own.slice(), shelf: [], dough: [], reserved: [], used: [], hand: [], servedNow: [], choice: null,
       space: RULES.shelf, trays: RULES.trays, coinsToday: 0, pointsToday: 0, served: 0, morning: RULES.morningDraws, peek: null,
     });
   }
@@ -225,7 +228,7 @@ function addPoints(p, n) { // as few new tokens as possible. Older ones stay as 
 }
 function settle(s) {
   const rows = s.players.map((p, i) => {
-    p.coins += p.coinsToday; addPoints(p, p.pointsToday); p.strike = [];
+    p.coins = p.coinsToday; addPoints(p, p.pointsToday); p.strike = [];
     p.history.push({ served: p.served, coins: p.coinsToday, points: p.pointsToday, how: p.how });
     for (const z of ['shelf', 'dough', 'reserved', 'hand']) p[z] = [];
     p.bag = p.own.slice(); p.paid = !p.staff.length || s.day === daysOf(s) - 1; // no wages on the last day
@@ -416,8 +419,10 @@ function choose(s, i, a) {
       const inHand = a.from === 'hand', t = inHand ? p.hand[0] : p.shelf[a.from];
       if (!t || (inHand && w !== 'room')) no('Nothing there');
       const d = a.to < p.dough.length ? p.dough[a.to] : a.to < p.trays ? [] : no('No room for another doughnut');
-      if (!fits(d, t)) no(isIngredient(t) ? 'That doesn’t go on this doughnut' : 'That isn’t an ingredient');
-      d.push(t); if (a.to >= p.dough.length) p.dough.push(d);
+      const as = isWild(t) ? a.as : t; // a wild has to be named as it goes on a doughnut, and stays that way for the day
+      if (isWild(t) && !(INGREDIENTS.includes(as) && kind(as) === kind(t))) no('Choose what it is first');
+      if (!fits(d, as)) no(isIngredient(t) ? 'That doesn’t go on this doughnut' : 'That isn’t an ingredient');
+      d.push(as); if (a.to >= p.dough.length) p.dough.push(d);
       if (inHand) p.hand = []; else p.shelf.splice(a.from, 1);
       return roomNow(s, i, w, { t: 'move', i, token: t });
     }

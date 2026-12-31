@@ -6,7 +6,7 @@
 // For local tests, ?peerserver=host:port points at a private PeerJS server, and &beat=ms hurries the heartbeat.
 import { RULES } from './rules.js';
 
-export const PROTOCOL = 7; // raise this whenever the rules, the maps or these messages change
+export const PROTOCOL = 8; // raise this whenever the rules, the maps or these messages change
 const PREFIX = 'sprinkles-table-';
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const BEAT_MS = +new URLSearchParams(globalThis.location?.search).get('beat') || 4000; // both ends say "still here" this often: a page that dies sends no goodbye
@@ -102,7 +102,7 @@ export function cleanAction(a) {
     case 'close': case 'draw': case 'taster': case 'doneServing': case 'worrier': case 'undo': case 'sleep': return o;
     case 'keepOne': return take('index', int) ? o : null;
     case 'reserve': case 'serve': return take('card', word) ? o : null;
-    case 'move': return take('from', place) && take('to', int) ? o : null;
+    case 'move': return take('from', place) && take('to', int) && (a.as === undefined || take('as', word)) ? o : null;
     case 'throw': return take(a.dough !== undefined ? 'dough' : 'from', a.dough !== undefined ? int : place) ? o : null;
     case 'combine': return take('a', place) && take('b', place) ? o : null;
     case 'scraper': return take('dough', int) && take('index', int) ? o : null;

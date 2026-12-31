@@ -13,7 +13,7 @@ export const RULES = {
   extraShelf: 2,       // spaces an Extra Shelf adds for the day
   biggestPoints: 10,   // largest points token
   coinsPerPoint: 3,    // at the very end
-  price: { ingredient: 1, wild: 5, shelf: 4, tray: 2, comein: 3, equipment: 3, special: 7, point: 3 },
+  price: { ingredient: 1, wild: 6, shelf: 4, tray: 2, comein: 3, equipment: 3, special: 7, point: 3 },
   startBag: ['jam', 'jam', 'custard', 'toffee', 'vanilla', 'vanilla', 'raspberry', 'chocolate', 'sprinkles', 'nuts', 'sugar', 'sugar', 'shelf', 'comein'],
 };
 

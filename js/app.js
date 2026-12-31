@@ -238,7 +238,7 @@ function render() {
   `<div class="street">${s.queue.map((c) => custHtml(c)).join('')}</div>`,
   `<div class="rivals">${s.players.slice(1).map((r, k) => `<button class="rival ${r.open ? '' : 'shut'}" data-rival="${k + 1}"><span class="n"><span>${esc(called(r))}</span>${r.open ? '' : '<span>shut</span>'}</span>${r.who ? `<small>${esc(r.name)}</small>` : ''}<span class="took"><span>${r.served ?? 0} sold</span>${coin(r.coinsToday ?? 0)}${star(r.pointsToday ?? 0)}</span>${r.open ? `<span class="bits">${tiny(r)}</span>` : ''}</button>`).join('')}</div>`,
   `<div class="shop">
-    <div class="row takings"><button class="sign" data-info="today">Today ${coin(p.coinsToday ?? 0)}${star(p.pointsToday ?? 0)}</button>${p.reserved.length ? `<div class="inside">${p.reserved.map((c) => custHtml(c, { inside: true })).join('')}</div>` : ''}<span class="sign">Purse ${coin(p.coins)}</span></div>
+    <div class="row takings"><button class="sign" data-info="today">Today ${coin(p.coinsToday ?? 0)}${star(p.pointsToday ?? 0)}</button>${p.reserved.length ? `<div class="inside">${p.reserved.map((c) => custHtml(c, { inside: true })).join('')}</div>` : ''}</div>
     ${p.staff.length || p.specials.length ? `<div class="row" style="flex-wrap:wrap"><div class="crew">${p.staff.map((id) => `<button class="face ${G.works(p, id) ? '' : 'used'}" data-staff="${id}" aria-label="${STAFF[id].name}"><img src="img/s/${id}-t.webp" alt=""></button>`).join('')}</div>${p.specials.map((q) => `<button class="special" data-info="specials" aria-label="House special: ${esc(nameOf(q))}">${q.map((t) => tok(t)).join('')}</button>`).join('')}</div>` : ''}
     <div class="trays">${trays}</div>
     <div class="shelf">${slots}</div>
@@ -265,7 +265,7 @@ function bottom(w, p, token, deckEvents) {
   const joinUp = q ? `<button class="btn teal joinup" data-combine="${q.a},${q.b}">${star(val(q.a))}+${star(val(q.b))}<span>Combine into</span>${star(Math.min(q.sum, RULES.biggestPoints))}${q.sum > RULES.biggestPoints ? `+${star(q.sum - RULES.biggestPoints)}` : ''}</button>` : '';
   if (w === 'reserve') return say('<b>Come on in!</b> Tap a customer to reserve for your shop.');
   if (w === 'room') return `<div class="say" style="--s:52px"><button class="slot full ${sel === 'hand' ? 'sel' : ''}" data-slot="hand">${tok(p.hand[0])}</button><span>${token ? (G.isIngredient(token) ? 'Put it on a doughnut, or bin it.' : 'You can’t throw that away.') : q && q.sum <= RULES.biggestPoints ? 'No room on the shelf! Combine some points, or tap a token, then a doughnut or the bin.' : 'No room on the shelf! Tap a token, then a doughnut or the bin.'}</span>${undoBtn(p)}</div>` + joinUp + acts(`<button class="btn wide" data-bin ${token && G.isIngredient(token) ? '' : 'disabled'}>Bin it for today</button>`);
-  const chosen = token ? (G.pointsOf(token) ? (G.pointsOf(token) < RULES.biggestPoints ? `${nameOf(token)}: tap another points token to combine them.` : `${nameOf(token)}: as big as they come.`) : G.isIngredient(token) ? `${nameOf(token)}: tap a tray to use it. It stays on that doughnut.` : `${nameOf(token)}: ${TOKENS[token]?.[1].toLowerCase() ?? 'sits on your shelf'}.`) : null;
+  const chosen = token ? (G.pointsOf(token) ? (G.pointsOf(token) < RULES.biggestPoints ? `${nameOf(token)}: tap another points token to combine them.` : `${nameOf(token)}: as big as they come.`) : G.isWild(token) ? `${nameOf(token)}: tap a tray, then choose what it is.` : G.isIngredient(token) ? `${nameOf(token)}: tap a tray to use it. It stays on that doughnut.` : `${nameOf(token)}: ${TOKENS[token]?.[1].toLowerCase() ?? 'sits on your shelf'}.`) : null;
   if (w === 'serve') { const n = G.servable(s, p).length; return say(chosen ?? (n ? 'Tap a glowing customer to serve them.' : q ? 'You’ve drawn some points.' : 'One of your staff could help here.')) + joinUp + acts(`<button class="btn wide ${n ? '' : 'teal'}" data-do="doneServing">${n ? 'Leave them for now' : 'Carry on'}</button>`); }
   if (w === 'decide') {
     const last = s.events.length === RULES.endsOnEvent - 1, safe = G.coveredBy(s, p);
@@ -435,6 +435,7 @@ document.addEventListener('click', (ev) => {
   if (d.serve) { hide(); return void doIt({ do: 'serve', card: d.serve }); }
   if (d.reserve) { hide(); mode = null; return void doIt({ do: 'reserve', card: d.reserve }); }
   if (d.cust) return waitingFor('serve') && !mode && G.servable(s, me()).includes(d.cust) ? void doIt({ do: 'serve', card: d.cust }) : custSheet(d.cust);
+  if (d.as) { hide(); return void doIt({ do: 'move', from: sel, to: +d.at, as: d.as }); }
   if ('bin' in d) return void doIt({ do: 'throw', from: sel });
   if (d.slot) return tapSlot(d.slot === 'hand' ? 'hand' : +d.slot);
   if (d.tray) return tapTray(+d.tray);
@@ -452,7 +453,11 @@ function tapSlot(k) {
 function tapTray(k) {
   const p = me(), d = p.dough[k];
   if (mode?.id === 'scraper') { if (!d) return; mode.dough = k; return sheet(`<h2>Scrape off what?</h2><div class="goods" style="--s:70px">${d.map((t, i) => `<button class="good" data-scrape="${i}">${tok(t)}${nameOf(t)}</button>`).join('')}</div>${closeBtn}`); }
-  if (sel !== null) return void doIt({ do: 'move', from: sel, to: Math.min(k, p.dough.length) });
+  if (sel !== null) {
+    const t = sel === 'hand' ? p.hand[0] : p.shelf[sel], to = Math.min(k, p.dough.length), list = G.isWild(t) ? G.couldBe(p.dough[to] ?? [], t) : [];
+    if (!list.length) return void doIt({ do: 'move', from: sel, to });
+    return sheet(`<h2>What is it?</h2><p>Choose what your ${nameOf(t).toLowerCase()} will be. It stays that way on this doughnut.</p><div class="goods" style="--s:70px;grid-template-columns:repeat(${list.length},1fr)">${list.map((x) => `<button class="good" data-as="${x}" data-at="${to}">${tok(x)}${nameOf(x)}</button>`).join('')}</div>${closeBtn.replace('Close', 'Not yet')}`);
+  }
   if (d) sheet(`<h2>On this tray</h2><div style="width:150px;margin:auto">${doughImg(d)}</div><div class="goods">${d.map((t) => `<div class="good">${tok(t)}${nameOf(t)}</div>`).join('')}</div><p>${waitingFor('room') ? 'Bin the whole doughnut to free the tray.' : 'Everything here stays on this doughnut.'}</p><div class="end">${waitingFor('room') ? `<button class="btn" data-bindough="${k}">Bin the doughnut</button>` : ''}<button class="btn" data-close>Close</button></div>`);
   else toast('Tap a token on your shelf first');
 }

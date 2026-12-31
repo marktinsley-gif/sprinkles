@@ -2,7 +2,7 @@
 // weigh up every customer by how likely the bag is to give what is missing.
 import { RULES, STAFF, EVENTS, FILLINGS, GLAZES, TOPPINGS, INGREDIENTS, WILDS, TOOLS, PAIRS } from './rules.js';
 import { CUSTOMERS } from './customers.js';
-import { random, kind, isWild, isIngredient, isEvent, eventOf, pointsOf, orderOf, plan, payFor, fits, custsFor, serve as doServe, saved, works, buy, priceOf, removeOne, payStaff, daysOf } from './engine.js';
+import { random, kind, isWild, isIngredient, isEvent, eventOf, pointsOf, orderOf, plan, payFor, couldBe, custsFor, serve as doServe, saved, works, buy, priceOf, removeOne, payStaff, daysOf } from './engine.js';
 
 // Trained by the simulator (bot-10day-merge.json).
 const MIND = {
@@ -75,8 +75,8 @@ export function makeRoom(s, p) {
     const rest = pool.filter((_, j) => j !== k);
     attempt(rest, p.dough, [x]);
     const rows = p.dough.length < p.trays ? [...p.dough, []] : p.dough;
-    rows.forEach((d, r) => { if (fits(d, x)) attempt(rest, rows.map((y, j) => (j === r ? [...y, x] : y)).filter((y) => y.length), []); });
-    if (p.dough.length >= p.trays) p.dough.forEach((d, r) => attempt(rest, p.dough.map((y, j) => (j === r ? [x] : y)), d, 0.1));
+    rows.forEach((d, r) => { for (const as of couldBe(d, x)) attempt(rest, rows.map((y, j) => (j === r ? [...y, as] : y)).filter((y) => y.length), []); });
+    if (p.dough.length >= p.trays) p.dough.forEach((d, r) => { for (const as of couldBe([], x)) attempt(rest, p.dough.map((y, j) => (j === r ? [as] : y)), d, 0.1); });
   });
   p.shelf = best.shelf; p.dough = best.dough.map((d) => d.slice()); p.hand = [];
   return best.thrown.length ? { t: 'throw', i, tokens: best.thrown } : { t: 'move', i };
@@ -141,7 +141,9 @@ export function evening(s, p) {
     for (const id of p.staff.slice().sort((a, b) => W[b] - W[a])) if (STAFF[id].wage <= purse) { purse -= STAFF[id].wage; pay.push(id); }
     payStaff(p, pay);
   }
-  if (s.day >= daysOf(s) - 1 - MIND.stopShoppingDays) return bought;
+  // Coins don't keep, so whatever is left over goes on points.
+  const rest = () => { while (p.coins >= RULES.price.point && buy(p, 'point')) bought.push('point'); return bought; };
+  if (s.day >= daysOf(s) - 1 - MIND.stopShoppingDays) return rest();
   const own = (f) => p.own.filter(f).length, left = daysOf(s) - 1 - s.day, d = MIND.again;
   for (let guard = 0; guard < 40; guard++) {
     const has = (t) => own((x) => x === t);
@@ -152,13 +154,13 @@ export function evening(s, p) {
       ['special', RULES.price.special, W.special * 2 * left / 4 * d ** p.specials.length], ['point', RULES.price.point, W.point], ['wild', RULES.price.wild, 3 * W.wild * 0.85 ** own(isWild)],
       ...Object.keys(STAFF).filter((id) => !p.staff.includes(id)).map((id) => [id, STAFF[id].hire, W[id] * 1.8 * left / 4 * 0.8 ** p.staff.length]),
     ];
-    let best = null, saving = 0;
-    for (const o of list) { const v = o[2] / o[1] * (0.85 + 0.3 * random(s)); if (o[1] > p.coins) saving = Math.max(saving, v); else if (v > (best?.v ?? 0.12)) best = { v, o }; }
-    if (!best || saving > best.v * 1.3) break;
+    let best = null;
+    for (const o of list) { const v = o[2] / o[1] * (0.85 + 0.3 * random(s)); if (o[1] <= p.coins && v > (best?.v ?? 0.12)) best = { v, o }; }
+    if (!best) break;
     const item = choose(s, p, best.o[0]); if (!buy(p, item)) break;
     bought.push(item);
   }
-  return bought;
+  return rest();
 }
 const demand = (x) => CUSTOMERS.filter((c) => c.o.includes(x)).length;
 function choose(s, p, what) {
