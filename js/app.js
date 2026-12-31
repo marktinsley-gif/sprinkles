@@ -7,6 +7,7 @@ import { sound, wake, play } from './sound.js';
 import { eveningHtml, eveningTap, eveningReset } from './evening.js';
 import { openBag, closeBag, refreshBag } from './bag.js';
 import { openGuide, guideOpen } from './guide.js';
+import { fetchAll, picturesIn } from './pictures.js';
 import { tip, clearTip, gotIt, skipTour, restartTour } from './tour.js';
 import { Solo, Host, Guest } from './session.js';
 import { SHOPS, canPlayOnline, cleanName, normalCode } from './online.js';
@@ -52,7 +53,8 @@ const pause = (ms) => new Promise((ok) => {
 const untilTap = () => new Promise((ok) => { if (skipping) return ok(); hurry = () => { hurry = null; ok(); }; });
 over.addEventListener('pointerdown', (e) => { if (hurry && !e.target.closest('button')) hurry(); });
 
-function show(html, cls = '') { $('#toast').classList.remove('on'); over.className = cls; over.innerHTML = html; over.hidden = false; }
+function show(html, cls = '') { sheetOpen = false; // a card that takes over from a sheet can't be tapped away like one
+  $('#toast').classList.remove('on'); over.className = cls; over.innerHTML = html; over.hidden = false; }
 function hide() { over.hidden = true; over.innerHTML = ''; over.className = ''; delete over.dataset.ask; sheetOpen = false; }
 let toastT; function toast(t) { const el = $('#toast'), at = $('.rivals')?.getBoundingClientRect(); el.style.top = at && !sheetOpen ? at.top + 8 + 'px' : 'calc(12px + var(--st))'; el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200); }
 
@@ -81,7 +83,7 @@ function doIt(action) {
   if (busy() || Date.now() - sent < 4000) return;
   sel = null; sent = Date.now(); session.send(action);
 }
-function begin(next) { table++; frames = []; s = null; running = false; skipping = false; quitting = false; finalShown = false; stopKey = ''; sent = 0; hide(); closeBag(); session = next; }
+function begin(next) { table++; frames = []; s = null; running = false; skipping = false; quitting = false; finalShown = false; stopKey = ''; sent = 0; hide(); closeBag(); session = next; if (next) fetchAll(); }
 function leave() { const x = session; begin(null); hurry?.(); hurry = null; flag('hosting', ''); flag('joined', ''); markTable(null); x?.leave(); net(); home(); look?.(); }
 
 // ---- playing with friends ----
@@ -199,8 +201,12 @@ async function playFlip(e, watch) {
   // the queue must not give the card away before it turns over
   const card = event ? eventCard(e.card) : customerCard(e.card, me());
   show(`<div class="flip ${tense ? 'tense' : ''}"><div class="in">${card}<div class="bk"></div></div><div class="cap">${tense && s.round ? 'One more disaster ends the day…' : ''}</div></div>`);
+  const f = $('.flip'), here = picturesIn(f, 3000);
   if (tense && watch) { play('thump'); await pause(1150); } else await pause(260);
-  const f = $('.flip'); if (!f) return; if (event) f.classList.add('slow'); f.classList.add('on'); play('flip'); await pause(event ? 600 : 300);
+  await here; if (!f.isConnected) return; // turned over only when its picture is here
+  if (event) f.classList.add('slow'); f.classList.add('on'); play('flip');
+  if (event) await new Promise((ok) => setTimeout(ok, set.speed === 'test' || skipping ? 20 : 900)); else await pause(300); // a tap can't skip past a disaster unseen
+  setTimeout(() => f.classList.add('flat'), event ? 0 : 400);
   if (event) {
     const last = e.nth >= RULES.endsOnEvent; play(last ? 'end' : 'trouble'); f.classList.add('shake');
     const id = G.eventOf(e.card).id, mine = me().open && me().shelf.includes(EVENTS[id].tool);
@@ -285,7 +291,7 @@ function bottom(w, p, token, deckEvents) {
 }
 
 // ---- sheets ----
-function sheet(html) { sheetOpen = true; show(`<div class="sheet">${html}</div>`); }
+function sheet(html) { show(`<div class="sheet">${html}</div>`); sheetOpen = true; }
 const closeBtn = '<div class="end"><button class="btn" data-close>Close</button></div>';
 const countGrid = (tokens) => { const n = {}; for (const t of tokens) n[t] = (n[t] || 0) + 1; return `<div class="goods">${Object.keys(TOKENS).concat(Object.keys(n).filter((t) => !TOKENS[t])).filter((t) => n[t]).map((t) => `<div class="good">${tok(t)}${n[t]} × ${nameOf(t)}</div>`).join('')}</div>`; };
 function info(what) {
@@ -313,14 +319,14 @@ function custSheet(c) {
   const need = G.needsTray(p, o) ? 'You have everything for this one, but every tray is full. Free a tray first.' : !m ? 'You need a free tray to make this one.' : m.missing.length ? `You still need: ${m.missing.map((t) => nameOf(t).toLowerCase()).join(', ')}.` : 'You have everything for this one.';
   const late = s.queue.includes(c) && s.arrived?.includes(c), when = !waitingFor('decide') || reserving ? '' : readyNext(c)
     ? `<br><b>Draw again, then you can serve them</b>${p.reserved.includes(c) ? '.' : ', unless another shop reserves them first.'}` : late ? '<br>They’ve only just arrived, so nobody can serve them until after the next draw.' : '<br>You serve customers after each draw.';
-  sheetOpen = true;
   show(`<div class="flip on"><div class="in">${customerCard(c, p)}</div><div class="cap" style="min-height:0">${need}${when}</div><div class="end">${can ? `<button class="btn go" data-serve="${c}">Serve</button>` : ''}${reserving ? `<button class="btn go" data-reserve="${c}">Reserve</button>` : ''}<button class="btn" data-close>${reserving ? 'Not this one' : 'Close'}</button></div></div>`);
+  sheetOpen = true;
 }
 function staffSheet(id) {
   const p = me(), w = s.wait?.what, ok = !busy() && G.works(p, id) && ({ taster: w === 'decide', scraper: (w === 'decide' || w === 'serve') && p.dough.length && p.shelf.length < p.space, tidier: (w === 'decide' || w === 'serve' || w === 'room') && p.shelf.length, greeter: w === 'decide', worrier: w === 'decide', improviser: (w === 'decide' || w === 'serve') && p.shelf.some((t) => INGREDIENTS.includes(t)) })[id];
   const why = p.strike.includes(id) ? 'On strike today, because of the wages.' : p.used.includes(id) ? 'Finished for today.' : ok ? '' : 'Not at the moment.';
-  sheetOpen = true;
   show(`<div class="flip on"><div class="in">${staffCard(id)}</div>${why ? `<div class="cap" style="min-height:0">${why}</div>` : ''}<div class="end">${ok ? `<button class="btn teal" data-use="${id}">Use now</button>` : ''}<button class="btn" data-close>Close</button></div></div>`);
+  sheetOpen = true;
 }
 function rivalSheet(i) {
   const r = s.players[i];
@@ -454,7 +460,7 @@ document.addEventListener('click', (ev) => {
   if (d.slot) return tapSlot(d.slot === 'hand' ? 'hand' : +d.slot);
   if (d.tray) return tapTray(+d.tray);
 });
-function showPeek() { const p = me(); if (!p.peek) return; sheetOpen = true; show(`<div class="sheet"><h2>Sandra has a feeling</h2><p>The next two cards, in order:</p><div class="row" style="align-items:stretch">${p.peek.map((c) => (G.isEvent(c) ? `<div class="good" style="flex:1"><img src="img/e/${G.eventOf(c).id}.webp" alt=""><b>${EVENTS[G.eventOf(c).id].name}</b></div>` : `<div class="good" style="flex:1"><img src="img/c/${c}.webp" alt=""><b>${esc(CUSTOMER[c].n)}</b></div>`)).join('')}</div>${closeBtn}</div>`); }
+function showPeek() { const p = me(); if (!p.peek) return; show(`<div class="sheet"><h2>Sandra has a feeling</h2><p>The next two cards, in order:</p><div class="row" style="align-items:stretch">${p.peek.map((c) => (G.isEvent(c) ? `<div class="good" style="flex:1"><img src="img/e/${G.eventOf(c).id}.webp" alt=""><b>${EVENTS[G.eventOf(c).id].name}</b></div>` : `<div class="good" style="flex:1"><img src="img/c/${c}.webp" alt=""><b>${esc(CUSTOMER[c].n)}</b></div>`)).join('')}</div>${closeBtn}</div>`); sheetOpen = true; }
 function tapSlot(k) {
   const p = me(), t = k === 'hand' ? p.hand[0] : p.shelf[k];
   if (mode?.id === 'tidier' && k !== 'hand') { mode.picks = mode.picks.includes(k) ? mode.picks.filter((x) => x !== k) : [...mode.picks, k].slice(-2); return render(); }

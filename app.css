@@ -109,6 +109,7 @@ i,em,.joke{font-family:var(--fell);font-style:italic;font-weight:400}
 .flip.slow .in{transition-duration:.85s}
 .flip .in>*{backface-visibility:hidden}
 .flip .bk{position:absolute;inset:0;transform:rotateY(180deg);border-radius:22px;border:8px solid #fffaf0;background:#28315a url(img/back.webp) center/cover}
+.flip.flat .in{transform-style:flat;transition:none}.flip.flat .bk{display:none}.flip.flat .in>*{backface-visibility:visible} /* once turned over, an ordinary flat card: nothing left for a phone to draw wrongly */
 .flip.tense .in{animation:tremble .28s infinite}
 .flip.tense.on .in{animation:none}
 @keyframes tremble{0%,100%{transform:rotateY(180deg) rotate(-.8deg)}50%{transform:rotateY(180deg) rotate(.9deg) scale(1.02)}}

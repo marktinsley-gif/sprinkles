@@ -12,5 +12,6 @@ Plain HTML, CSS and JavaScript, no build step. Run: `python3 -m http.server 8124
 - Local online test: `npx peerjs --port 9123 --host 127.0.0.1`, then ?peerserver=localhost:9123 (add &beat=250 to hurry the heartbeat).
 - tools/online-test.cjs: a host and two friends in real browsers, with reloads and a drop-out.
 - join/index.html: where table invitations point, so that they get their own preview picture (img/invite.jpg). It passes everyone on to the game.
+- js/pictures.js: fetches card pictures before they are needed, and tries again if one fails.
 - js/tour.js: the tips in a first game. Each shows once, the first time it matters.
 - tools/servable.mjs: checks that every customer who can be served is offered.
