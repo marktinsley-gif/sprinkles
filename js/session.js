@@ -45,7 +45,7 @@ export class Host {
   /** Opens a saved table under its old code. The connection server can hold on to a code for a minute after a page dies. */
   async reopen(d) {
     this.table = HostTable.restore(d.table, this.events());
-    if (d.game) this.play(d.game);
+    if (d.game) this.play(G.swapCustomers(d.game));
     for (const until = Date.now() + 100000; !this.gone;) {
       try { await this.table.open(); break; } catch (e) { if (e.code !== 'taken' || Date.now() > until) throw e; await new Promise((ok) => setTimeout(ok, 3000)); }
     }

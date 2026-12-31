@@ -5,7 +5,7 @@ import * as G from './engine.js';
 import { esc, nameOf, tok, coin, star, doughImg, customerCard, eventCard, staffCard, bagBack, bagFront, miniBag, undoBtn, called } from './art.js';
 import { sound, wake, play } from './sound.js';
 import { eveningHtml, eveningTap, eveningReset } from './evening.js';
-import { rulesHtml } from './help.js';
+import { openGuide, guideOpen } from './guide.js';
 import { Solo, Host, Guest } from './session.js';
 import { SHOPS, canPlayOnline, cleanName, normalCode } from './online.js';
 import { invitedTo, markTable, shareText, inviteText } from './share.js';
@@ -266,13 +266,12 @@ function sheet(html) { sheetOpen = true; show(`<div class="sheet">${html}</div>`
 const closeBtn = '<div class="end"><button class="btn" data-close>Close</button></div>';
 const countGrid = (tokens) => { const n = {}; for (const t of tokens) n[t] = (n[t] || 0) + 1; return `<div class="goods">${Object.keys(TOKENS).concat(Object.keys(n).filter((t) => !TOKENS[t])).filter((t) => n[t]).map((t) => `<div class="good">${tok(t)}${n[t]} × ${nameOf(t)}</div>`).join('')}</div>`; };
 function info(what) {
-  if (what === 'help') return sheet(rulesHtml() + closeBtn); // the start page has no game to look at
+  if (what === 'help') { if (!s) set.guide = 1; store.set('settings', set); return openGuide(); } // the start page has no game to look at
   const p = me();
   if (what === 'bag') sheet(`<h2>Still in your bag</h2><p>${p.bag.length} tokens. Each is equally likely to come out next.</p>${countGrid(p.bag)}${closeBtn}`);
   if (what === 'deck') { const n = s.deck.filter(G.isEvent).length; sheet(`<h2>Disasters today</h2><p>${s.events.length ? 'So far: ' + s.events.map((c) => EVENTS[G.eventOf(c).id].name).join(', ') + '.' : 'None yet.'} The third one ends the day.</p><p>The deck has ${s.deck.length} cards left, and ${n} of them ${n === 1 ? 'is a disaster' : 'are disasters'}.</p>${p.peek ? `<p>Sandra saw what’s next: ${p.peek.map((c) => (G.isEvent(c) ? EVENTS[G.eventOf(c).id].name : CUSTOMER[c].n)).join(', then ')}.</p>` : ''}${closeBtn}`); }
   if (what === 'today') sheet(`<h2>Today so far</h2><p>${p.served} served, for ${p.coinsToday} coins and ${p.pointsToday} points. Close up in time and it’s all yours.</p><p>Your bag holds ${G.bagPoints(p)} points from earlier days.</p>${closeBtn}`);
   if (what === 'specials') sheet(`<h2>House specials</h2><p>A doughnut you sell with both ingredients pays ${RULES.special[0]} more coin and ${RULES.special[1]} more points.</p>${p.specials.map((q) => `<div class="row" style="--s:44px">${q.map((t) => tok(t)).join('')} ${nameOf(q)}</div>`).join('')}${closeBtn}`);
-  if (what === 'help') sheet(rulesHtml() + closeBtn);
   if (what === 'menu') sheet(`<h2>Menu</h2><div class="end"><button class="btn" data-info="help">How to play</button><button class="btn" data-set="sound">Sound: ${set.sound ? 'on' : 'off'}</button><button class="btn" data-set="speed">Speed: ${set.speed}</button></div>
     <label for="notes"><h3>Playtest notes</h3></label><textarea id="notes" rows="4" placeholder="What felt good, slow or confusing?">${esc(store.get('notes', ''))}</textarea>
     <div class="end"><button class="btn teal" data-copy>Copy notes and results</button></div><p id="copied"></p>
@@ -325,11 +324,13 @@ function home() {
   const old = G.restore(store.get('game', null)), ok = !!old, code = invitedTo(), online = canPlayOnline() && HERE;
   const h = store.get('host', null), table = online && h?.table && Date.now() - h.at < 864e5 && (!h.game || h.game.version === G.VERSION) ? h : null;
   const name = `<label for="who">Your name</label><input type="text" id="who" maxlength="18" autocomplete="off" value="${esc(set.who ?? '')}"><label for="shopname">Your shop’s name</label><input type="text" id="shopname" maxlength="18" autocomplete="off" value="${esc(set.name)}">`;
-  const last = `<button class="btn" data-info="help">How to play</button>${online && canInstall() ? '<button class="btn" data-install>Install as an app</button>' : ''}`;
-  if (code && online) { app.innerHTML = `<div class="home"><h1>Sprinkles</h1><img src="img/back.webp" alt="Sprinkles: A Game of Doughnuts and Minor Disasters"><div class="form"><h2 style="text-align:center">You’re invited to table ${code}</h2>${name}<button class="btn go" data-join="${code}">Join the table</button><button class="btn" data-nojoin>Play something else</button>${last}</div></div>`; return; }
+  // Someone new sees the way in at the top; afterwards it moves down with the other extras.
+  const teach = '<button class="btn" data-info="help">How to play</button>', top = set.guide || old || table ? '' : teach.replace('How', 'New here? How');
+  const last = `${top ? '' : teach}${online && canInstall() ? '<button class="btn" data-install>Install as an app</button>' : ''}`;
+  if (code && online) { app.innerHTML = `<div class="home"><h1>Sprinkles</h1><img src="img/back.webp" alt="Sprinkles: A Game of Doughnuts and Minor Disasters"><div class="form"><h2 style="text-align:center">You’re invited to table ${code}</h2>${top}${name}<button class="btn go" data-join="${code}">Join the table</button><button class="btn" data-nojoin>Play something else</button>${last}</div></div>`; return; }
   app.innerHTML = `<div class="home"><h1>Sprinkles: A Game of Doughnuts and Minor Disasters</h1><img src="img/back.webp" alt="Sprinkles: A Game of Doughnuts and Minor Disasters"><div class="form">
     ${table ? `<button class="btn go" data-reopen>Go back to your table, ${esc(table.table.code)}</button>` : ''}${ok ? `<button class="btn go" data-resume>Carry on with day ${old.day + 1}</button>` : ''}
-    ${name}
+    ${top}${name}
     ${online ? `<h2>With friends</h2><button class="btn ${ok || table ? '' : 'go'}" data-host>Host a table</button><div class="codes"><input type="text" id="code" aria-label="Table code" placeholder="Table code" maxlength="7" autocomplete="off" autocapitalize="characters"><button class="btn" data-code>Join</button></div><h2>On your own</h2>` : ''}
     <span>Computer shops to play against</span><div class="seg">${[1, 2, 3].map((n) => `<button class="btn" data-rivals="${n}" aria-pressed="${set.rivals === n}">${n}</button>`).join('')}</div>
     <button class="btn ${ok || table || online ? '' : 'go'}" data-start>${ok ? 'Start a new game' : 'Open the shop'}</button>${last}</div></div>`;
@@ -405,4 +406,4 @@ if (location.hostname === 'localhost') window.dbg = { get s() { return s; }, get
 if (canPlayOnline() && flag('hosting') && store.get('host', null)) host(store.get('host', null));
 else if (canPlayOnline() && flag('joined') && flag('joined') === invitedTo()) join(invitedTo());
 else home();
-const look = location.hostname.endsWith('github.io') ? installUpdates(() => !session) : null;
+const look = location.hostname.endsWith('github.io') ? installUpdates(() => !session && !guideOpen()) : null;
