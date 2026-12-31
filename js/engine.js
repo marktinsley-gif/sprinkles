@@ -56,6 +56,8 @@ export function plan(p, order, shelf = p.shelf, doughs = p.dough) {
   if (doughs.length < p.trays) attempt([], -1);
   return best;
 }
+/** Everything for this order is on the shelf, but every tray is full, so there is nowhere to make it. */
+export const needsTray = (p, order) => p.dough.length >= p.trays && plan(p, order)?.missing.length !== 0 && plan({ ...p, trays: p.dough.length + 1 }, order, p.shelf, p.dough).missing.length === 0;
 export function payFor(p, order) {
   let [coins, points] = RULES.pay[order.length];
   for (const [a, b] of p.specials) if (order.includes(a) && order.includes(b)) { coins += RULES.special[0]; points += RULES.special[1]; }
@@ -105,7 +107,7 @@ const allCards = () => [...CUSTOMERS.map((c) => c.id), ...Object.keys(EVENTS).fl
 
 /** Every day starts from nothing: coins not spent in the evening are gone. */
 function startDay(s) {
-  s.deck = shuffle(s, allCards()); s.events = []; s.queue = []; s.taken = []; s.round = 0; s.anyServed = false;
+  s.deck = shuffle(s, allCards()); s.events = []; s.queue = []; s.arrived = []; s.taken = []; s.round = 0; s.anyServed = false;
   const aside = [];
   while (s.queue.length < RULES.queue) { const c = s.deck.pop(); (isEvent(c) ? aside : s.queue).push(c); }
   s.deck.push(...aside); shuffle(s, s.deck);
@@ -329,7 +331,7 @@ function tick(s) {
       s.phase = 'draw'; s.turn = drawing;
       return closing.length ? { t: 'closeMany', who: closing } : { t: 'quiet' };
     }
-    case 'draw': return drawAll(s, s.turn);
+    case 'draw': s.arrived = []; return drawAll(s, s.turn);
     case 'serve': {
       if (!s.turn.length) { s.phase = 'refill'; return { t: 'quiet' }; }
       const i = s.turn.find((x) => !s.waits[x]), p = s.players[i];
@@ -351,7 +353,7 @@ function tick(s) {
         const setup = s.round === 0, at = setup ? s.deck.findLastIndex((x) => !isEvent(x)) : s.deck.length - 1;
         const [c] = s.deck.splice(at, 1); if (setup && at < s.deck.length) shuffle(s, s.deck);
         for (const p of s.players) p.peek = null;
-        if (!isEvent(c)) { s.queue.push(c); return { t: 'flip', card: c }; }
+        if (!isEvent(c)) { s.queue.push(c); if (!setup) (s.arrived ??= []).push(c); return { t: 'flip', card: c }; }
         s.events.push(c); for (const i of open) taleOf(s.players[i]).trouble += 1;
         if (s.events.length >= RULES.endsOnEvent) { s.phase = 'caught'; s.turn = open; }
         return { t: 'flip', card: c, nth: s.events.length };

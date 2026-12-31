@@ -209,11 +209,15 @@ async function playFlip(e, watch) {
 }
 
 // ---- the table ----
+/** This player has all they need for this customer, but has to draw again before serving anyone. */
+const readyNext = (c) => waitingFor('decide') && !mode && !s.taken.includes(c) && G.plan(me(), CUSTOMER[c].o)?.missing.length === 0;
 function custHtml(c, { inside = false } = {}) {
   const p = me(), x = CUSTOMER[c], can = waitingFor('serve') && G.servable(s, p).includes(c), taken = !inside && s.taken.includes(c);
   const [coins, points] = G.payFor(p, x.o), m = G.plan(p, x.o), close1 = !can && !taken && m?.missing.length === 1 && x.o.length > 1 && (s.wait?.what === 'decide');
   const pickme = !inside && !taken && (waitingFor('reserve') || mode?.id === 'greeter');
-  const cls = [can && 'can', taken && 'held', pickme && 'pickme', close1 && 'close1', fresh.has(c) && 'new'].filter(Boolean).join(' ');
+  // Nobody can be served until the next draw. That puzzled people, so the cards say it.
+  const ready = readyNext(c), noTray = !taken && !mode && (waitingFor('decide') || waitingFor('serve')) && G.needsTray(p, x.o), late = !ready && !noTray && !inside && waitingFor('decide') && !mode && s.arrived?.includes(c);
+  const cls = [can && 'can', ready && 'ready', late && 'late', noTray && 'notray', taken && 'held', pickme && 'pickme', close1 && 'close1', fresh.has(c) && 'new'].filter(Boolean).join(' ');
   return `<button class="cust ${cls}" data-cust="${c}" aria-label="${esc(x.n)}, wants ${esc(x.o.map(nameOf).join(', '))}. ${coins} coins, ${points} points."><img src="img/c/${c}-t.webp" alt=""><span class="ord">${x.o.map((t) => tok(t)).join('')}</span><span class="pay">${coin(coins)}${star(points)}</span></button>`;
 }
 const tiny = (p) => `${p.dough.map((d) => doughImg(d)).join('')}${p.shelf.map((t) => tok(t)).join('')}`;
@@ -266,10 +270,11 @@ function bottom(w, p, token, deckEvents) {
   if (w === 'reserve') return say('<b>Come on in!</b> Tap a customer to reserve for your shop.');
   if (w === 'room') return `<div class="say" style="--s:52px"><button class="slot full ${sel === 'hand' ? 'sel' : ''}" data-slot="hand">${tok(p.hand[0])}</button><span>${token ? (G.isIngredient(token) ? 'Put it on a doughnut, or bin it.' : 'You can’t throw that away.') : q && q.sum <= RULES.biggestPoints ? 'No room on the shelf! Combine some points, or tap a token, then a doughnut or the bin.' : 'No room on the shelf! Tap a token, then a doughnut or the bin.'}</span>${undoBtn(p)}</div>` + joinUp + acts(`<button class="btn wide" data-bin ${token && G.isIngredient(token) ? '' : 'disabled'}>Bin it for today</button>`);
   const chosen = token ? (G.pointsOf(token) ? (G.pointsOf(token) < RULES.biggestPoints ? `${nameOf(token)}: tap another points token to combine them.` : `${nameOf(token)}: as big as they come.`) : G.isWild(token) ? `${nameOf(token)}: tap a tray, then choose what it is.` : G.isIngredient(token) ? `${nameOf(token)}: tap a tray to use it. It stays on that doughnut.` : `${nameOf(token)}: ${TOKENS[token]?.[1].toLowerCase() ?? 'sits on your shelf'}.`) : null;
-  if (w === 'serve') { const n = G.servable(s, p).length; return say(chosen ?? (n ? 'Tap a glowing customer to serve them.' : q ? 'You’ve drawn some points.' : 'One of your staff could help here.')) + joinUp + acts(`<button class="btn wide ${n ? '' : 'teal'}" data-do="doneServing">${n ? 'Leave them for now' : 'Carry on'}</button>`); }
+  if (w === 'serve') { const n = G.servable(s, p).length; return say(chosen ?? (n ? `Tap a glowing customer to serve them.${G.custsFor(s, p).some((c) => G.needsTray(p, CUSTOMER[c].o)) ? ' Someone else is waiting for a free tray.' : ''}` : q ? 'You’ve drawn some points.' : 'One of your staff could help here.')) + joinUp + acts(`<button class="btn wide ${n ? '' : 'teal'}" data-do="doneServing">${n ? 'Leave them for now' : 'Carry on'}</button>`); }
   if (w === 'decide') {
     const last = s.events.length === RULES.endsOnEvent - 1, safe = G.coveredBy(s, p);
-    return say(chosen ?? (safe.length ? `<b>You’re covered.</b> Your ${low(EVENTS[safe[0]].tool)} protects you after today’s ${EVENTS[safe[0]].name.toLowerCase()}.` : last ? `One more disaster ends the day. ${deckEvents} in the next ${s.deck.length} cards.` : p.served ? 'Draw again, or close while it’s going well?' : 'Reach into the bag, or close up?'))
+    const next = G.custsFor(s, p).filter(readyNext), who = next.length > 1 ? `${next.length} customers` : next.length ? esc(CUSTOMER[next[0]].n) : '';
+    return say(chosen ?? (next.length ? `<b>You can make this!</b> Draw again to serve ${who}${last && !safe.length ? ', but one more disaster ends the day' : ''}.` : safe.length ? `<b>You’re covered.</b> Your ${low(EVENTS[safe[0]].tool)} protects you after today’s ${EVENTS[safe[0]].name.toLowerCase()}.` : last ? `One more disaster ends the day. ${deckEvents} in the next ${s.deck.length} cards.` : p.served ? 'Draw again, or close while it’s going well?' : 'Reach into the bag, or close up?'))
       + joinUp + acts(`<button class="btn" data-do="close">Close up</button><button class="odds" data-info="bag">${p.bag.length}<br>in bag</button><button class="btn go bagbtn" data-do="draw">${miniBag}Draw</button>`);
   }
   return say('&nbsp;');
@@ -301,9 +306,11 @@ function report() {
 function custSheet(c) {
   const p = me(), o = CUSTOMER[c].o, m = G.plan(p, o), can = waitingFor('serve') && G.servable(s, p).includes(c);
   const reserving = s.queue.includes(c) && !s.taken.includes(c) && (waitingFor('reserve') || mode?.id === 'greeter');
-  const need = !m ? 'You need a free tray to make this one.' : m.missing.length ? `You still need: ${m.missing.map((t) => nameOf(t).toLowerCase()).join(', ')}.` : 'You have everything for this one.';
+  const need = G.needsTray(p, o) ? 'You have everything for this one, but every tray is full. Free a tray first.' : !m ? 'You need a free tray to make this one.' : m.missing.length ? `You still need: ${m.missing.map((t) => nameOf(t).toLowerCase()).join(', ')}.` : 'You have everything for this one.';
+  const late = s.queue.includes(c) && s.arrived?.includes(c), when = !waitingFor('decide') || reserving ? '' : readyNext(c)
+    ? `<br><b>Draw again, then you can serve them</b>${p.reserved.includes(c) ? '.' : ', unless another shop reserves them first.'}` : late ? '<br>They’ve only just arrived, so nobody can serve them until after the next draw.' : '<br>You serve customers after each draw.';
   sheetOpen = true;
-  show(`<div class="flip on"><div class="in">${customerCard(c, p)}</div><div class="cap" style="min-height:0">${need}</div><div class="end">${can ? `<button class="btn go" data-serve="${c}">Serve</button>` : ''}${reserving ? `<button class="btn go" data-reserve="${c}">Reserve</button>` : ''}<button class="btn" data-close>${reserving ? 'Not this one' : 'Close'}</button></div></div>`);
+  show(`<div class="flip on"><div class="in">${customerCard(c, p)}</div><div class="cap" style="min-height:0">${need}${when}</div><div class="end">${can ? `<button class="btn go" data-serve="${c}">Serve</button>` : ''}${reserving ? `<button class="btn go" data-reserve="${c}">Reserve</button>` : ''}<button class="btn" data-close>${reserving ? 'Not this one' : 'Close'}</button></div></div>`);
 }
 function staffSheet(id) {
   const p = me(), w = s.wait?.what, ok = !busy() && G.works(p, id) && ({ taster: w === 'decide', scraper: (w === 'decide' || w === 'serve') && p.dough.length && p.shelf.length < p.space, tidier: (w === 'decide' || w === 'serve' || w === 'room') && p.shelf.length, greeter: w === 'decide', worrier: w === 'decide', improviser: (w === 'decide' || w === 'serve') && p.shelf.some((t) => INGREDIENTS.includes(t)) })[id];
