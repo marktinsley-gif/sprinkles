@@ -190,11 +190,11 @@ async function playFlip(e, watch) {
   const card = event ? eventCard(e.card) : customerCard(e.card, me());
   show(`<div class="flip ${tense ? 'tense' : ''}"><div class="in">${card}<div class="bk"></div></div><div class="cap">${tense && s.round ? 'One more disaster ends the day…' : ''}</div></div>`);
   if (tense && watch) { play('thump'); await pause(1150); } else await pause(260);
-  const f = $('.flip'); if (!f) return; f.classList.add('on'); play('flip'); await pause(300);
+  const f = $('.flip'); if (!f) return; if (event) f.classList.add('slow'); f.classList.add('on'); play('flip'); await pause(event ? 600 : 300);
   if (event) {
     const last = e.nth >= RULES.endsOnEvent; play(last ? 'end' : 'trouble'); f.classList.add('shake');
     $('.cap').textContent = last ? 'That’s the third. The day is over!' : e.nth === RULES.endsOnEvent - 1 ? 'Two disasters. The next one ends the day.' : 'The first disaster of the day.';
-    render(); await pause(last ? 2400 : 2100);
+    render(); await pause(last ? 4000 : 3500); // long enough to read the joke; a tap moves on
   } else { $('.cap').textContent = tense && s.round ? 'Phew.' : ''; render(); await pause(tense ? 1000 : 1150); }
   hide();
 }
