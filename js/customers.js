@@ -17,7 +17,7 @@ export const CUSTOMERS = [
   {"id": "vlad", "n": "Count Vladimir", "q": "Is it the red kind? Asking for a friend.", "o": ["jam"]},
   {"id": "barry", "n": "Barry from Accounts", "q": "I’ll need a receipt. And a napkin.", "o": ["custard"]},
   {"id": "bride", "n": "The Bride", "q": "This is the ring I actually wanted.", "o": ["vanilla"]},
-  {"id": "spike", "n": "Spike", "q": "I only eat food that matches my hair.", "o": ["raspberry"]},
+  {"id": "alyx", "n": "Alyx Turkeybane", "q": "It’s fine, it’s my emotional support axe.", "o": ["raspberry"]},
   {"id": "detective", "n": "Inspector Crumb", "q": "Interesting. Someone has taken the middle.", "o": ["chocolate"]},
   {"id": "teen", "n": "Moody Morgan", "q": "Whatever. Actually, two.", "o": ["chocolate"]},
   {"id": "jo", "n": "Jogging Jo", "q": "I ran here. I’m not running back.", "o": ["sugar"]},

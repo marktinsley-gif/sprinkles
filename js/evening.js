@@ -20,8 +20,8 @@ export function eveningHtml(s) {
     <footer><button class="btn go" data-pay ${wages > p.coins ? 'disabled' : ''}>${wages > p.coins ? `You need ${wages} coins` : wages ? `Pay ${wages} and go shopping` : 'Pay nobody'}</button></footer></div>`;
   }
   return `<div class="even">${head}${results}
-  <section><h3>Ingredients ${each(RULES.price.ingredient)}</h3><div class="goods">${INGREDIENTS.map(good).join('')}</div></section>
-  <section><h3>Wild ingredients ${each(RULES.price.wild)}</h3><div class="goods">${WILDS.map(good).join('')}</div></section>
+  <section><h3>Ingredients ${each(RULES.price.ingredient)}</h3><div class="goods">${INGREDIENTS.map((t) => good(t)).join('')}</div></section>
+  <section><h3>Wild ingredients ${each(RULES.price.wild)}</h3><div class="goods">${WILDS.map((t) => good(t)).join('')}</div></section>
   <section><h3>Handy things</h3><div class="goods">${['shelf', 'tray', 'comein'].map((t) => good(t, true)).join('')}</div></section>
   <section><h3>Equipment ${each(RULES.price.equipment)}</h3><p>Saves you if you’re caught open. Each piece covers one kind of disaster, shown beneath it.</p><ol class="how"><li>Buy it now, and it goes in your bag.</li><li>Draw it during the day. It takes up a space on your shelf.</li><li>If you’re caught open and it matches any of that day’s disasters, you keep all your coins and points.</li></ol><p>It only protects your shop, and it goes back in your bag afterwards.</p><div class="goods">${TOOLS.map((t) => good(t, false, Object.entries(EVENTS).find(([, x]) => x.tool === t))).join('')}</div></section>
   <section><h3>House special <small>${coin(RULES.price.special)}</small></h3><p>Pick two ingredients. Every doughnut you sell with both pays ${RULES.special[0]} more coin and ${RULES.special[1]} more points.</p>${p.specials.length ? `<p>You have: ${p.specials.map(nameOf).join('; ')}</p>` : ''}
