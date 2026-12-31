@@ -60,7 +60,7 @@ const PAGES = () => [
   ['A day at the shop', 'Using your trays', fig(`${shelf(['jam', 'nuts', 'sugar', 'custard'], { hot: [0] })}${arrow}${trays([['jam']], { hot: 0 })}`),
     `<p>Shelf getting full? Tap a token, then a <b>tray</b>, to start a doughnut. That frees a space on the shelf.</p><p>But be sure. Once it’s on a doughnut, <b>it can’t come off</b>. You have ${many(R.trays, 'tray')}, and if they’re all full, you can’t make a new doughnut until one is free.</p>`],
   ['A day at the shop', 'New faces', fig(`${street(line.filter((c) => c !== HER).map((c) => cust(c)).join('') + '<span class="cust gcard"><img src="img/back.webp" alt="A new card"></span>')}`),
-    '<p>After every round, new cards fill the gaps in the queue.</p><p>If <b>nobody</b> served anyone, the first customer gives up and goes home, and someone new joins the end.</p><p>You serve <b>straight after a draw</b>, so new arrivals have to wait for the next one. If you can already make what they want, the card says <b>Draw to serve</b>. Tempting…</p>'],
+    '<p>After every round, new cards fill the gaps in the queue.</p><p>If <b>nobody</b> served anyone, the first customer gives up and goes home, and someone new joins the end.</p><p>You serve <b>straight after a draw</b>, so new arrivals have to wait for the next one. If you can already make what they want, the card says <b>✓ Next round</b>. Tempting…</p>'],
 
   ['Minor disasters', 'Uh-oh', fig(eventCard('!fire0')),
     `<p>Not every card is a customer. ${Word(events)} of them are <b>disasters</b>, shuffled in with everyone else.</p><p>None can turn up while you’re setting up in the morning. After that, anything goes.</p>`],

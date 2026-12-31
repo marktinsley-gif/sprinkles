@@ -278,7 +278,7 @@ function bottom(w, p, token, deckEvents) {
   if (w === 'decide') {
     const last = s.events.length === RULES.endsOnEvent - 1, safe = G.coveredBy(s, p);
     const next = G.custsFor(s, p).filter(readyNext), who = next.length > 1 ? `${next.length} customers` : next.length ? esc(CUSTOMER[next[0]].n) : '';
-    return say(chosen ?? (next.length ? `<b>You can make this!</b> Draw again to serve ${who}${last && !safe.length ? ', but one more disaster ends the day' : ''}.` : safe.length ? `<b>You’re covered.</b> Your ${low(EVENTS[safe[0]].tool)} protects you after today’s ${EVENTS[safe[0]].name.toLowerCase()}.` : last ? `One more disaster ends the day. ${deckEvents} in the next ${s.deck.length} cards.` : p.served ? 'Draw again, or close while it’s going well?' : 'Reach into the bag, or close up?'))
+    return say(chosen ?? (next.length ? `<b>You can make ${next.length > 1 ? `${next.length} of these` : 'this'}</b>${next.every((c) => s.arrived?.includes(c)) ? ', but they’re new: next round.' : `. Draw again to serve ${who}.`}${last && !safe.length ? ' One more disaster ends the day!' : ''}` : safe.length ? `<b>You’re covered.</b> Your ${low(EVENTS[safe[0]].tool)} protects you after today’s ${EVENTS[safe[0]].name.toLowerCase()}.` : last ? `One more disaster ends the day. ${deckEvents} in the next ${s.deck.length} cards.` : p.served ? 'Draw again, or close while it’s going well?' : 'Reach into the bag, or close up?'))
       + joinUp + acts(`<button class="btn" data-do="close">Close up</button><button class="odds" data-info="bag">${p.bag.length}<br>in bag</button><button class="btn go bagbtn" data-do="draw">${miniBag}Draw</button>`);
   }
   return say('&nbsp;');

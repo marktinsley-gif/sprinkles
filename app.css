@@ -279,11 +279,9 @@ details{font-size:16px;padding:4px 0}summary{min-height:32px}ol{margin:4px 0;pad
 .took{display:flex;align-items:center;gap:3px;font-size:12px;margin-top:3px;white-space:nowrap}.took>:first-child{flex:1}.took .coin,.took .star{font-size:11.5px}
 .even .spend{background:#f6dc9b;padding:10px 16px 8px;text-align:center;font-weight:600;font-size:15px;border-bottom:2px solid var(--ink)}
 /* customers who can't be served until the next draw */
-.cust.late>img{opacity:.6}.cust.ready{box-shadow:0 0 0 3px var(--teal)}
-.cust.late::after,.cust.ready::after{content:"Just arrived";position:absolute;top:3px;left:3px;right:3px;background:var(--plum);color:#fff;border-radius:7px;padding:4px 2px 2px;font-size:11px;line-height:1.05}
-.cust.ready::after{content:"Draw to serve";background:var(--teal)}
-.cust.late::before{content:"Serve next round";position:absolute;z-index:1;left:0;right:0;top:32px;color:var(--ink);background:#fbf3e0d9;font-size:11px;line-height:1.05;padding:4px 2px 1px}
-.inside .cust.ready::after{font-size:10px;padding:3px 1px 1px}
+.cust.ready{box-shadow:0 0 0 3px var(--teal)}
+.cust.ready::after{content:"✓ Next round";position:absolute;top:0;left:0;right:0;background:var(--teal);color:#fff;padding:5px 0 3px;font:700 clamp(9px,2.45vw,11px)/1.1 var(--jos);white-space:nowrap}
+.inside .cust.ready::after{font-size:9px;padding:3px 0 1px}
 .cust.notray::after{content:"Needs a free tray";position:absolute;top:3px;left:3px;right:3px;background:var(--wood);color:#fff;border-radius:7px;padding:4px 2px 2px;font-size:11px;line-height:1.05}
 
 /* the tour: a tip and a ring round what it is about. Below the sheets (10) by day, above the evening's shop at night. */
