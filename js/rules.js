@@ -51,9 +51,9 @@ export const TOKENS = {
   pin: ['Extra-large rolling pin', 'Saves you on a day with a dough overload'], cert: ['Suspiciously clean certificate', 'Saves you on a day with a health inspector'],
 };
 
-/** The two-ingredient pairs a house special can name. */
+/** The two-ingredient pairs a house special can name: any two that can be on the same doughnut. */
 export const PAIRS = [
   ...FILLINGS.flatMap((f) => GLAZES.map((g) => [f, g])),
-  ...FILLINGS.map((f) => [f, 'sugar']),
+  ...FILLINGS.flatMap((f) => TOPPINGS.map((t) => [f, t])),
   ...GLAZES.flatMap((g) => ['sprinkles', 'nuts'].map((t) => [g, t])),
 ];

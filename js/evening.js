@@ -1,5 +1,5 @@
 // The evening: how the day went, wages, then the shop.
-import { EVENTS, RULES, STAFF, INGREDIENTS, WILDS, TOOLS, PAIRS } from './rules.js';
+import { EVENTS, RULES, STAFF, INGREDIENTS, FILLINGS, GLAZES, TOPPINGS, WILDS, TOOLS, PAIRS } from './rules.js';
 import { esc, tok, coin, star, nameOf, bagBtn, undoBtn } from './art.js';
 import * as G from './engine.js';
 
@@ -7,6 +7,9 @@ let rows = null, unpaid = new Set(), pair = [];
 export function eveningReset(r) { rows = r; unpaid = new Set(); pair = []; }
 const HOW = { closed: 'closed in time', empty: 'emptied the bag', full: 'ran out of room', saved: 'saved by equipment', caught: 'caught open' };
 const own = (p, t) => p.own.filter((x) => x === t).length;
+
+/** Why two ingredients can't be a special: nobody could order a doughnut with both. */
+const neverTogether = (two) => [[FILLINGS, 'fillings'], [GLAZES, 'glazes'], [TOPPINGS, 'toppings']].filter(([list]) => two.every((t) => list.includes(t))).map(([, name]) => `A doughnut can’t have two ${name}`)[0] ?? 'Sugar never goes with a glaze';
 
 export function eveningHtml(s) {
   const p = s.players[0], today = rows ?? s.players.map((x, i) => ({ i, ...x.history.at(-1) })), wages = p.staff.filter((id) => !unpaid.has(id)).reduce((n, id) => n + STAFF[id].wage, 0);
@@ -27,7 +30,7 @@ export function eveningHtml(s) {
   <section><h3>Equipment ${each(RULES.price.equipment)}</h3><p>Saves you if you’re caught open. Each piece covers one kind of disaster, shown beneath it.</p><ol class="how"><li>Buy it now, and it goes in your bag.</li><li>Draw it during the day. It takes up a space on your shelf.</li><li>If you’re caught open and it matches any of that day’s disasters, you keep all your coins and points.</li></ol><p>It only protects your shop, and it goes back in your bag afterwards.</p><div class="goods">${TOOLS.map((t) => good(t, false, Object.entries(EVENTS).find(([, x]) => x.tool === t))).join('')}</div></section>
   <section><h3>House special <small>${coin(RULES.price.special)}</small></h3><p>Pick two ingredients. Every doughnut you sell with both pays ${RULES.special[0]} more coin and ${RULES.special[1]} more points.</p>${p.specials.length ? `<p>You have: ${p.specials.map(nameOf).join('; ')}</p>` : ''}
     <div class="goods" style="--s:44px;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px">${INGREDIENTS.map((t) => `<button class="good ${pair.includes(t) ? 'on' : ''}" style="--s:min(44px,9vw)" data-pick="${t}" aria-label="${nameOf(t)}" aria-pressed="${pair.includes(t)}">${tok(t)}</button>`).join('')}</div>
-    <button class="btn teal" data-special ${q && G.canBuy(p, q) ? '' : 'disabled'}>${pair.length < 2 ? 'Pick two' : !q ? 'Those two can’t be a special' : p.specials.some((x) => x.join() === q.join()) ? 'You already have that one' : 'Add ' + nameOf(q)}</button></section>
+    <button class="btn teal" data-special ${q && G.canBuy(p, q) ? '' : 'disabled'}>${pair.length < 2 ? 'Pick two' : !q ? neverTogether(pair) : p.specials.some((x) => x.join() === q.join()) ? 'You already have that one' : 'Add ' + nameOf(q)}</button></section>
   <section><h3>Staff</h3><p>They start tomorrow, and want paying every evening after that.</p><div class="team">${Object.keys(STAFF).map((id) => `<div class="hire"><img src="img/s/${id}-t.webp" alt=""><div><b>${STAFF[id].name}</b><p>${STAFF[id].does} Wage ${STAFF[id].wage}.</p></div>${p.staff.includes(id) ? '<span>Hired</span>' : `<button class="btn teal" data-buy="${id}" ${G.canBuy(p, id) ? '' : 'disabled'}>Hire ${STAFF[id].hire}</button>`}</div>`).join('')}</div></section>
   <section><h3>Points ${each(RULES.price.point)}</h3><div class="goods">${`<button class="good" data-buy="point" ${G.canBuy(p, 'point') ? '' : 'disabled'}>${tok('point')}Buy a point<small>bag holds ${G.bagPoints(p)}</small></button>`}</div></section>
   <footer>${undoBtn(p)}<button class="btn go" data-sleep>${p.coins ? `Lose ${p.coins} coin${p.coins === 1 ? '' : 's'} and go to bed` : 'Good night'}</button></footer></div>`;

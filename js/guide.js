@@ -92,7 +92,7 @@ const PAGES = () => [
   ['The evening', 'Handy things', fig(['shelf', 'tray', 'comein'].map((t) => price(tok(t), R.price[t], `<b>${nameOf(t)}</b><br>${{ shelf: `${Word(R.extraShelf)} more shelf spaces today.`, tray: 'Room for one more doughnut today.', comein: 'Choose a customer to wait inside your shop. Only you can serve them.' }[t]}`)).join(''), 'glist'),
     '<p>These go in your bag as well. When you draw one, it works at once, and then you <b>draw again</b>.</p>'],
   ['The evening', 'House specials', fig(`<div class="gsum">${label('raspberry')}<i>+</i>${label('sprinkles')}</div>${arrow}<div class="gchoice">${coin('+' + R.special[0])}${star('+' + R.special[1])}</div>`),
-    `<p>For ${R.price.special} coins, name any two ingredients as your house special.</p><p>From then on, <b>every</b> doughnut you sell with both of them pays you ${many(R.special[0], 'extra coin')} and ${many(R.special[1], 'extra point')}.</p>`],
+    `<p>For ${R.price.special} coins, name any two ingredients that can share a doughnut as your house special.</p><p>From then on, <b>every</b> doughnut you sell with both of them pays you ${many(R.special[0], 'extra coin')} and ${many(R.special[1], 'extra point')}.</p>`],
 
   ['Winning', 'After the last day', fig(`${bag(['p10', 'p7', 'p10'])}<div class="gchoice">${coin(R.coinsPerPoint)}${arrow}${star(1)}</div>`),
     `<p>Everyone empties their bags and adds up their points.</p><p>There’s no shopping after the last day, so every ${word(R.coinsPerPoint)} coins you made that day are worth one more point. <b>Most points wins!</b></p>`],
