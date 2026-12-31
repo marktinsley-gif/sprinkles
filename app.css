@@ -259,3 +259,12 @@ details{font-size:16px;padding:4px 0}summary{min-height:32px}ol{margin:4px 0;pad
 .gsteps{list-style:none;padding:0;margin:0;display:grid;gap:12px;width:100%;max-width:420px;font-size:17px;--s:54px}.gsteps li{display:grid;grid-template-columns:62px 1fr;gap:12px;align-items:center}.gsteps li>:first-child{justify-self:center}.gsteps .coin{font-size:26px}.gsteps .slot{background:#c98f5e}
 .gevs{display:flex;gap:10px}.gevs .gev{display:grid;justify-items:center;text-align:center;font-size:16px;width:96px}
 .seg .btn small{display:block;font:600 13px/1.2 var(--jos)}.seg .btn{padding-inline:4px}
+/* the last page */
+.results h2{text-align:center}.results details{border-top:2px solid #d9c9a6;padding-top:10px}.results textarea{width:100%;margin:8px 0}
+.places{list-style:none;margin:0;padding:0;display:grid;gap:8px}.places li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;border:2px solid var(--ink);border-radius:14px;padding:9px 11px 8px}.places li.won{background:#f6dc9b}
+.places .pl{font:400 30px/1 var(--fell);text-align:center}.places b{font:400 24px/1.05 var(--fell)}.places i{display:block;font-size:18px;line-height:1.15;margin-top:3px}.places small{display:block;font:600 13px/1.25 var(--jos)}.places .star{font-size:27px}
+.tale{border-collapse:collapse;width:100%;table-layout:fixed;font-size:17px}.tale th,.tale td{padding:8px 3px 6px;border-bottom:1.5px solid #d9c9a6;text-align:center;vertical-align:middle;overflow-wrap:break-word}.tale th[scope=row],.tale thead td{text-align:left;width:25%;font:600 13px/1.2 var(--jos)}.tale thead th{font:400 17px/1.05 var(--fell)}
+.tale small{display:block;font:600 12px/1.15 var(--jos);margin-top:3px}.tale .d{width:46px;margin:auto}.tale .who{width:42px;height:42px;border-radius:50%;border:2px solid var(--ink);margin:auto;object-fit:cover}
+#pic{display:grid;gap:10px}#pic>img{width:min(100%,300px);margin:auto;border-radius:12px;border:3px solid var(--ink)}.end.stack{display:grid}
+.places .big .star{width:2.15em;height:2.15em;font-size:24px}.places .star{margin-right:-2px}
+.tale.four thead th{font-size:14px}.tale.four th[scope=row]{font-size:12px}.tale.four thead th{font-size:13px;letter-spacing:-.02em}.tale.four small{font-size:11px}

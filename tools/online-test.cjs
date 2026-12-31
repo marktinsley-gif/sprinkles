@@ -46,6 +46,7 @@ const PART = process.argv[2][0]; const BASE = process.argv[3] || 'http://localho
   }
   log('loop ended', JSON.stringify(await Promise.all(seats().map(state))), k);
   if (!(await state(H)).over) { for (const p of seats()) await shot(p, 'end-' + p.who); log(await seats().at(-1).evaluate(() => JSON.stringify([dbg.s.players[0].shelf, dbg.s.players[0].hand, dbg.s.players[0].dough, dbg.s.players[0].trays, document.querySelector('.bottom').innerText]))); await b.close(); return; }
+  for (const p of seats()) await p.click('[data-results]', { timeout: 15000 });
   await H.waitForSelector('[data-again]', { timeout: 15000 }); await H.waitForTimeout(500);
   for (const p of seats()) log(p.who, await p.evaluate(() => JSON.stringify([dbg.s.day, dbg.s.phase, dbg.s.result?.map((r) => dbg.s.players[r.i].name + ' ' + r.total)])));
   await shot(H, 'final');

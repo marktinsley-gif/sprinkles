@@ -8,7 +8,9 @@ import { eveningHtml, eveningTap, eveningReset } from './evening.js';
 import { openGuide, guideOpen } from './guide.js';
 import { Solo, Host, Guest } from './session.js';
 import { SHOPS, canPlayOnline, cleanName, normalCode } from './online.js';
-import { invitedTo, markTable, shareText, inviteText } from './share.js';
+import { invitedTo, markTable, shareText, inviteText, sharePicture, savePicture } from './share.js';
+import { results, times, doughnutName } from './stats.js';
+import { poster, posterText, posterAlt } from './poster.js';
 import { canInstall, install, installHtml, watchInstall } from './install.js';
 import { installUpdates } from './update.js';
 
@@ -67,7 +69,7 @@ async function pump() {
 const on = {
   frame(f, isNew) { sent = 0; if (isNew) { frames = []; finalShown = false; hide(); } frames.push(f); pump(); },
   refused(why) { sent = 0; toast(why); if (s && !running) { render(); ask(); } },
-  table(fresh) { if (session?.kind === 'guest' && fresh && s) { if (s.phase === 'over') { $('#done [data-quit]')?.replaceWith(Object.assign(document.createElement('button'), { className: 'btn go', textContent: 'Play again', onclick: () => { s = null; finalShown = false; hide(); lobby(); } })); return; } s = null; frames = []; hide(); } if (!s) lobby(); net(); },
+  table(fresh) { if (session?.kind === 'guest' && fresh && s) { if (s.phase === 'over') { rematch = true; const el = $('.results #done'); if (el) el.innerHTML = leaveBtn(); return; } s = null; frames = []; hide(); } if (!s) lobby(); net(); },
   note: (t) => toast(t),
   closed() { if (s?.phase === 'over') return; const why = session.problem; leave(); sheet(`<h2>Table closed</h2><p>${why}</p>${closeBtn}`); },
 };
@@ -314,7 +316,7 @@ function rivalSheet(i) {
 
 // ---- the final count ----
 async function showFinal() {
-  finalShown = true; const game = s;
+  finalShown = true; rematch = false; const game = s;
   show(`<div class="sheet"><h2 style="text-align:center">Empty the bags!</h2><div class="count">${s.result.map((r) => `<div class="line" data-r="${r.i}"><span>${esc(called(s.players[r.i]))}${s.players[r.i].who ? `<small>${esc(s.players[r.i].name)}</small>` : ''}</span><strong>0</strong><div class="bits"></div></div>`).join('')}</div><div id="done"></div></div>`);
   skipping = false;
   const piles = s.result.map((r) => s.players[r.i].own.filter((t) => G.pointsOf(t)).sort(() => Math.random() - 0.5)), sum = s.result.map(() => 0);
@@ -324,9 +326,38 @@ async function showFinal() {
   }
   await pause(500);
   for (const r of s.result) { const el = $(`[data-r="${r.i}"]`); if (el && r.swapped) { $('.bits', el).insertAdjacentHTML('beforeend', `<span class="row in tok" style="width:auto">${coin(r.coins)}&nbsp;+${r.swapped}</span>`); $('strong', el).textContent = r.total; } }
-  play('win'); const won = s.winners.includes(0);
-  $('#done').innerHTML = `<h2 style="text-align:center;margin:8px 0 12px">${s.winners.length > 1 ? 'A tie! ' + s.winners.map((i) => (i ? esc(called(s.players[i])) : 'You')).join(' and ') : won ? 'You win! Doughnuts all round.' : esc(called(s.players[s.winners[0]])) + ' wins.'}</h2><label for="notes">Playtest notes</label><textarea id="notes" rows="3" placeholder="What felt good, slow or confusing?">${esc(store.get('notes', ''))}</textarea><p id="copied"></p><div class="end" style="margin-top:10px;display:grid"><button class="btn teal" data-copy>Copy notes and results</button>${session.kind === 'host' ? '<button class="btn go" data-again>Play again together</button><button class="btn" data-quit>Close the table</button>' : `<button class="btn go" data-quit>${session.kind === 'guest' ? 'Leave the table' : 'New game'}</button>`}</div>`;
+  play('win'); const r = results(s);
+  $('#done').innerHTML = `<h2 style="text-align:center;margin:8px 0 12px">${esc(r.headline)}</h2><button class="btn go" data-results style="width:100%">See how it went</button>`;
   $('#done h2').scrollIntoView({ block: 'center', behavior: 'smooth' }); quitting = true;
+}
+let picture = null, rematch = false; // the picture to share; and whether the host has set up another game
+const leaveBtn = () => (session.kind === 'host' ? '<button class="btn go" data-again>Play again together</button><button class="btn" data-quit>Close the table</button>' : rematch ? '<button class="btn go" data-rematch>Play again</button>' : `<button class="btn go" data-quit>${session.kind === 'guest' ? 'Leave the table' : 'New game'}</button>`);
+function showResults() {
+  const r = results(s), told = r.rows.every((x) => x.trouble !== null), mine = r.rows.find((x) => x.i === 0);
+  const row = (label, f) => `<tr><th scope="row">${label}</th>${r.rows.map((x) => `<td>${f(x)}</td>`).join('')}</tr>`;
+  show(`<div class="sheet results"><h2>${mine.won ? (r.rows.filter((x) => x.won).length > 1 ? 'A tie at the top!' : 'You win! Doughnuts all round.') : esc(r.headline)}</h2>
+    <ol class="places">${r.rows.map((x) => `<li class="${x.won ? 'won' : ''}"><span class="pl">${x.place}</span><span><b>${esc(x.name)}</b>${x.shop ? `<small>${esc(x.shop)}</small>` : ''}<i>${esc(x.title)}</i><small>${esc(x.why)}</small></span><span class="${x.total > 99 ? 'big' : ''}">${star(x.total)}</span></li>`).join('')}</ol>
+    <h3>How it went</h3><table class="tale ${r.rows.length > 3 ? 'four' : ''}"><thead><tr><td></td>${r.rows.map((x) => `<th scope="col">${esc(x.name)}</th>`).join('')}</tr></thead><tbody>
+      ${row('Customers served', (x) => x.served)}
+      ${row('Best day', (x) => (x.best ? `${star(x.best.points)}<small>day ${x.best.day}</small>` : '–'))}
+      ${told ? row('Disasters while open', (x) => x.trouble) : ''}
+      ${row('Caught open', (x) => x.caught)}
+      ${row('Saved by equipment', (x) => x.saved)}
+      ${told ? row('Ingredients binned', (x) => x.binned) : ''}
+      ${told ? row('Sold most', (x) => (x.fav ? `${doughImg(x.fav.o)}<small>${doughnutName(x.fav.o)}, ${x.fav.n}</small>` : '–')) : ''}
+      ${told ? row('Best customer', (x) => (x.regular ? `<img class="who" src="img/c/${x.regular.what}-t.webp" alt=""><small>${esc(CUSTOMER[x.regular.what].n)}, ${times(x.regular.n)}</small>` : '–')) : ''}
+    </tbody></table>
+    <div id="pic"><p>Drawing a picture to share…</p></div>
+    <div id="done" class="end stack">${leaveBtn()}</div>
+    <details><summary>Playtest notes</summary><label for="notes">What felt good, slow or confusing?</label><textarea id="notes" rows="3">${esc(store.get('notes', ''))}</textarea><button class="btn teal" data-copy>Copy notes and results</button><p id="copied"></p></details></div>`);
+  over.scrollTop = 0; quitting = true; drawPicture(r);
+}
+async function drawPicture(r) {
+  try {
+    const blob = await poster(r); if (picture) URL.revokeObjectURL(picture.url);
+    picture = { blob, url: URL.createObjectURL(blob), text: posterText(r), name: 'sprinkles-scores.jpg' };
+    const el = $('#pic'); if (el) el.innerHTML = `<h3>Show your friends</h3><img src="${picture.url}" alt="${esc(posterAlt(r))}"><div class="end"><button class="btn teal" data-sharepic>Share</button><button class="btn" data-savepic>Save picture</button></div><p id="sent" role="status"></p>`;
+  } catch { $('#pic')?.remove(); }
 }
 
 // ---- the front door ----
@@ -364,9 +395,17 @@ document.addEventListener('click', (ev) => {
   if ('code' in d) { if (!named()) return; const c = normalCode($('#code').value); return c ? void join(c) : toast('Table codes have five letters or numbers'); }
   if ('nojoin' in d) { markTable(null); return home(); }
   if ('install' in d) return void install().then((ok) => ok || sheet(installHtml() + closeBtn));
-  if ('invite' in d) return void shareText(inviteText(session.code)).then((how) => { const el = $('#said'); if (el && how !== 'cancelled') el.textContent = { shared: 'Sent.', copied: 'Invitation copied. Paste it to your friends.', failed: 'Copying was blocked. Give friends the code instead.' }[how]; });
+  if ('invite' in d) return void shareText(inviteText(session.code, set.who)).then((how) => { const el = $('#said'); if (el && how !== 'cancelled') el.textContent = { shared: 'Sent.', copied: 'Invitation copied. Paste it to your friends.', failed: 'Copying was blocked. Give friends the code instead.' }[how]; });
   if (d.seat) return session.table.toggle(+d.seat);
   if ('open' in d) return session.start();
+  if ('results' in d) return showResults();
+  if ('rematch' in d) { s = null; finalShown = false; hide(); return lobby(); }
+  if ('sharepic' in d || 'savepic' in d) {
+    const p = picture, say = (t) => { const el = $('#sent'); if (el) el.textContent = t; }, saved = 'Look for sprinkles-scores.jpg in your downloads. If it isn’t there, press and hold the picture above to save it.';
+    if (!p) return;
+    if ('savepic' in d) { savePicture(p.url, p.name); return say(saved); }
+    return void sharePicture(p.blob, p.name, p.text).then((how) => { if (how === 'failed') { savePicture(p.url, p.name); say('This browser can’t share pictures, so it’s being saved instead. ' + saved); } });
+  }
   if ('again' in d) { const x = session; begin(x); return x.again(); }
   if ('quit2' in d) return leave();
   if (d.length) { keepName(); set.days = +d.length; store.set('settings', set); return session?.kind === 'host' ? session.table.setDays(set.days) : home(); }
