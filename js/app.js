@@ -266,6 +266,7 @@ function sheet(html) { sheetOpen = true; show(`<div class="sheet">${html}</div>`
 const closeBtn = '<div class="end"><button class="btn" data-close>Close</button></div>';
 const countGrid = (tokens) => { const n = {}; for (const t of tokens) n[t] = (n[t] || 0) + 1; return `<div class="goods">${Object.keys(TOKENS).concat(Object.keys(n).filter((t) => !TOKENS[t])).filter((t) => n[t]).map((t) => `<div class="good">${tok(t)}${n[t]} × ${nameOf(t)}</div>`).join('')}</div>`; };
 function info(what) {
+  if (what === 'help') return sheet(rulesHtml() + closeBtn); // the start page has no game to look at
   const p = me();
   if (what === 'bag') sheet(`<h2>Still in your bag</h2><p>${p.bag.length} tokens. Each is equally likely to come out next.</p>${countGrid(p.bag)}${closeBtn}`);
   if (what === 'deck') { const n = s.deck.filter(G.isEvent).length; sheet(`<h2>Disasters today</h2><p>${s.events.length ? 'So far: ' + s.events.map((c) => EVENTS[G.eventOf(c).id].name).join(', ') + '.' : 'None yet.'} The third one ends the day.</p><p>The deck has ${s.deck.length} cards left, and ${n} of them ${n === 1 ? 'is a disaster' : 'are disasters'}.</p>${p.peek ? `<p>Sandra saw what’s next: ${p.peek.map((c) => (G.isEvent(c) ? EVENTS[G.eventOf(c).id].name : CUSTOMER[c].n)).join(', then ')}.</p>` : ''}${closeBtn}`); }
