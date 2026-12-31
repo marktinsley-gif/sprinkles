@@ -453,7 +453,7 @@ function roomNow(s, i, w, e) {
 /** Hand a seat to the computer, or back to its person. The game carries on from wherever it is. */
 export function setHuman(s, i, human) { const p = s.players[i]; if (p.human === human) return; p.human = human; s.past = []; if (!human) { delete s.waits[i]; p.choice = null; } }
 
-const SWAPPED = { captain: 'gregor', jen: 'emma' }; // customers replaced by somebody with the same order
+const SWAPPED = { captain: 'gregor', jen: 'emma', gareth: 'catherine' }; // customers replaced by somebody with the same order
 export const swapCustomers = (s) => s && JSON.parse(JSON.stringify(s), (k, v) => (typeof v === 'string' && Object.hasOwn(SWAPPED, v) ? SWAPPED[v] : k === 'was' ? Object.entries(SWAPPED).reduce((t, [a, b]) => t.replaceAll(`"${a}"`, `"${b}"`), v) : v));
 /** Brings a game saved by the first version up to date, or returns null if it can't be carried on. */
 export function restore(old) {

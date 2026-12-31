@@ -9,7 +9,7 @@ export const CUSTOMERS = [
   {"id": "alfie", "n": "Alfie, aged 6¾", "q": "Mum said I could. Don’t ask her.", "o": ["custard", "chocolate", "sprinkles"]},
   {"id": "dentist", "n": "The Dentist", "q": "You never saw me here.", "o": ["sugar"]},
   {"id": "joy", "n": "Nana Joy", "q": "It’s my first today. Of this kind.", "o": ["vanilla", "sprinkles"]},
-  {"id": "gareth", "n": "Gareth and Biscuit", "q": "It’s for the dog. It isn’t for the dog.", "o": ["vanilla"]},
+  {"id": "catherine", "n": "Catherine and Tilly", "q": "Don’t fall for it. Tilly’s already had one.", "o": ["vanilla"]},
   {"id": "emma", "n": "Emma", "q": "Jam, please. I’ve worn the right colour.", "o": ["jam"]},
   {"id": "coat", "n": "A Normal Adult", "q": "One adult doughnut for me, an adult.", "o": ["toffee", "vanilla", "nuts"]},
   {"id": "warden", "n": "Warden Wendy", "q": "You’ve got four minutes. So have I.", "o": ["toffee"]},
