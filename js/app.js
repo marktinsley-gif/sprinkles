@@ -53,7 +53,7 @@ over.addEventListener('pointerdown', (e) => { if (hurry && !e.target.closest('bu
 
 function show(html, cls = '') { $('#toast').classList.remove('on'); over.className = cls; over.innerHTML = html; over.hidden = false; }
 function hide() { over.hidden = true; over.innerHTML = ''; over.className = ''; delete over.dataset.ask; sheetOpen = false; }
-let toastT; function toast(t) { const el = $('#toast'), at = $('.rivals')?.getBoundingClientRect(); el.style.top = (at && !sheetOpen ? at.top + 8 : 12) + 'px'; el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200); }
+let toastT; function toast(t) { const el = $('#toast'), at = $('.rivals')?.getBoundingClientRect(); el.style.top = at && !sheetOpen ? at.top + 8 + 'px' : 'calc(12px + var(--st))'; el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200); }
 
 // ---- the main loop ----
 /** Shows each thing that has happened, in order, then lets the player act. */
