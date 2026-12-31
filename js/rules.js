@@ -7,7 +7,8 @@ export const RULES = {
   shelf: 4,            // supply shelf spaces
   morningDraws: 3,     // tokens drawn to get started each day
   endsOnEvent: 3,      // this event ends the day
-  copiesPerEvent: 2,   // 1 or 2: each event has two pictures
+  copiesPerEvent: 2,   // of each of the four events
+  copiesForTwo: 3,     // the same, when only two shops are playing
   pay: { 1: [3, 1], 2: [5, 3], 3: [7, 5] }, // ingredients: [coins, points]
   special: [1, 3],     // extra coins and points for a house special
   extraShelf: 2,       // spaces an Extra Shelf adds for the day

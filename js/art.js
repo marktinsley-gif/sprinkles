@@ -25,7 +25,7 @@ export const customerCard = (id, p) => {
 };
 export const eventCard = (card) => {
   const { id, copy } = eventOf(card), e = EVENTS[id];
-  return `<div class="card event"><img src="img/e/${id}.webp" alt=""><h3>${e.name}</h3><p class="joke">“${esc(e.jokes[copy])}”</p><div class="ord">${tok(e.tool)}<span>${TOKENS[e.tool][0]}<br><i>keeps your shop safe today</i></span></div></div>`;
+  return `<div class="card event"><img src="img/e/${id}.webp" alt=""><h3>${e.name}</h3><p class="joke">“${esc(e.jokes[copy % e.jokes.length])}”</p><div class="ord">${tok(e.tool)}<span>${TOKENS[e.tool][0]}<br><i>keeps your shop safe today</i></span></div></div>`;
 };
 export const staffCard = (id) => `<div class="card crew1"><img src="img/s/${id}.webp" alt=""><h3>${STAFF[id].name}</h3><p class="joke">“${STAFF[id].joke}”</p><div class="ord"><span>${STAFF[id].does}</span></div></div>`;
 

@@ -103,11 +103,11 @@ export function newGame({ names, people = [], humans = [true], days = RULES.days
   };
   return s;
 }
-const allCards = () => [...CUSTOMERS.map((c) => c.id), ...Object.keys(EVENTS).flatMap((e) => Array.from({ length: RULES.copiesPerEvent }, (_, k) => `!${e}${k}`))];
+const allCards = (shops) => [...CUSTOMERS.map((c) => c.id), ...Object.keys(EVENTS).flatMap((e) => Array.from({ length: shops === 2 ? RULES.copiesForTwo : RULES.copiesPerEvent }, (_, k) => `!${e}${k}`))];
 
 /** Every day starts from nothing: coins not spent in the evening are gone. */
 function startDay(s) {
-  s.deck = shuffle(s, allCards()); s.events = []; s.queue = []; s.arrived = []; s.taken = []; s.round = 0; s.anyServed = false;
+  s.deck = shuffle(s, allCards(s.players.length)); s.events = []; s.queue = []; s.arrived = []; s.taken = []; s.round = 0; s.anyServed = false;
   const aside = [];
   while (s.queue.length < RULES.queue) { const c = s.deck.pop(); (isEvent(c) ? aside : s.queue).push(c); }
   s.deck.push(...aside); shuffle(s, s.deck);

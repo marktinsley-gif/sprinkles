@@ -63,7 +63,7 @@ const PAGES = () => [
     '<p>After every round, new cards fill the gaps in the queue.</p><p>If <b>nobody</b> served anyone, the first customer gives up and goes home, and someone new joins the end.</p><p>You serve <b>straight after a draw</b>, so new arrivals have to wait for the next one. If you can already make what they want, the card says <b>✓ Next round</b>. Tempting…</p>'],
 
   ['Minor disasters', 'Uh-oh', fig(eventCard('!fire0')),
-    `<p>Not every card is a customer. ${Word(events)} of them are <b>disasters</b>, shuffled in with everyone else.</p><p>None can turn up while you’re setting up in the morning. After that, anything goes.</p>`],
+    `<p>Not every card is a customer. ${Word(events)} are <b>disasters</b> (${word(EV.length * R.copiesForTwo)} if only two shops are playing), shuffled in with everyone else.</p><p>None can turn up while you’re setting up in the morning. After that, anything goes.</p>`],
   ['Minor disasters', `The ${['', 'first', 'second', 'third', 'fourth'][R.endsOnEvent] ?? 'last'} one ends the day`, fig(circles(R.endsOnEvent - 1) + `<p class="joke">One more, and that’s it…</p>` + circles(R.endsOnEvent)),
     `<p>The first ${word(R.endsOnEvent - 1)} do nothing but make everyone nervous.</p><p><b>Number ${word(R.endsOnEvent)} ends the day at once</b>, for every shop. Tap the circles at the top of the screen to see how many are left in the deck.</p>`],
   ['Minor disasters', 'Were you still open?', fig(`<div class="gends"><div><h4>Closed in time</h4><p>${coin(9)}${star(7)}</p><p>Keep it all</p></div><div class="gbadbox"><h4>Caught open</h4><p>${coin(9)}<i>or</i>${star(7)}</p><p>Keep only one</p></div></div>`),
