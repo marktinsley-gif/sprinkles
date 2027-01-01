@@ -1,7 +1,7 @@
 // The 50 customers: id (also the picture's file name), name, joke, order. Made from the art thread's cast files.
 export const CUSTOMERS = [
   {"id": "amy", "n": "Amy", "q": "One raspberry, please. Fine, six.", "o": ["raspberry"]},
-  {"id": "mark", "n": "Mark", "q": "Toffee and sugar. No, I’m not sharing.", "o": ["toffee", "sugar"]},
+  {"id": "mark", "n": "Mark", "q": "It’s not eating. It’s playtesting.", "o": ["toffee", "sugar"]},
   {"id": "dunkley", "n": "Mrs Dunkley", "q": "Just a small one, dear. No, the big one.", "o": ["jam", "raspberry", "sprinkles"]},
   {"id": "kev", "n": "Big Kev", "q": "Measured twice. Eating once.", "o": ["custard"]},
   {"id": "bev", "n": "Bev the Postie", "q": "I’ve walked nine miles for this.", "o": ["jam", "sugar"]},
