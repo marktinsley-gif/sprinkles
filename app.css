@@ -99,7 +99,7 @@ i,em,.joke{font-family:var(--fell);font-style:italic;font-weight:400}
 .card{width:min(300px,76vw);background:var(--cream);border:8px solid #fffaf0;border-radius:22px;overflow:hidden;box-shadow:0 10px 30px #0008;text-align:center;position:relative}
 .card>img{width:100%;aspect-ratio:600/559;border-bottom:3px solid var(--ink)}
 .card h3{font-size:clamp(25px,8vw,33px);padding:14px 8px 0}
-.card .joke{font-size:19px;padding:5px 12px 9px;line-height:1.2}
+.card .joke{text-wrap:balance;font-size:19px;padding:5px 12px 9px;line-height:1.2}
 .card .ord{display:flex;justify-content:center;align-items:center;gap:7px;padding:0 8px 16px;--s:46px;font-size:19px}
 .card.event{background:var(--plum);color:var(--cream)}.card.event .ord{font:400 17px/1.2 var(--fell);text-align:left}
 .card.crew1{background:var(--teal);color:var(--cream)}.card.crew1 .ord{font:400 18px/1.25 var(--fell);padding-inline:16px}

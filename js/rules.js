@@ -7,7 +7,7 @@ export const RULES = {
   shelf: 4,            // supply shelf spaces
   morningDraws: 3,     // tokens drawn to get started each day
   endsOnEvent: 3,      // this event ends the day
-  copiesPerEvent: 2,   // of each of the four events
+  copiesPerEvent: 2,   // of each of the four events, out of the three there are: a different two each day
   copiesForTwo: 3,     // the same, when only two shops are playing
   pay: { 1: [3, 1], 2: [5, 3], 3: [7, 5] }, // ingredients: [coins, points]
   special: [1, 3],     // extra coins and points for a house special
@@ -28,10 +28,10 @@ export const STAFF = {
 };
 
 export const EVENTS = {
-  fire:      { name: 'Fryer Fire',       tool: 'ext',     jokes: ['It’s meant to be that colour.', 'Well, we won’t need the heating on.', 'Who ordered theirs extra toasted?'] },
-  power:     { name: 'Power Cut',        tool: 'candles', jokes: ['That wasn’t a doughnut. Sorry, Keith.', 'Everyone is now icing by feel.', 'Has anyone counted the eyes?'] },
-  dough:     { name: 'Dough Overload',   tool: 'pin',     jokes: ['It’s found the stairs. It likes the stairs.', 'Has anyone seen Sandra?', 'He’s not drowning. He’s waving. Probably.'] },
-  inspector: { name: 'Health Inspector', tool: 'cert',    jokes: ['Nobody ever looks at the ceiling.', 'There is no back room. Stop asking.', 'It’s not a leak. It’s a ceiling glaze.'] },
+  fire:      { name: 'Fryer Fire',       tool: 'ext',     jokes: ['It’s meant to be that colour.', 'Well, we won’t need the heating on.', 'We came for the fire. We stayed for jam.'] },
+  power:     { name: 'Power Cut',        tool: 'candles', jokes: ['That wasn’t a doughnut. Sorry, Keith.', 'Everyone is now icing by feel.', 'Pedal faster, Gary. I can nearly see.'] },
+  dough:     { name: 'Dough Overload',   tool: 'pin',     jokes: ['It’s found the stairs. It likes the stairs.', 'Has anyone seen Sandra?', 'Dave gets grumpy if he isn’t walked.'] },
+  inspector: { name: 'Health Inspector', tool: 'cert',    jokes: ['Nobody ever looks at the ceiling.', 'There is no back room. Stop asking.', 'That’s not a mouse. That’s the manager.'] },
 };
 
 export const FILLINGS = ['jam', 'custard', 'toffee'];

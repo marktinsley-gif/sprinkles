@@ -2,7 +2,7 @@
 import { RULES, STAFF, EVENTS, TOKENS, INGREDIENTS, FILLINGS, GLAZES, TOPPINGS, TOOLS } from './rules.js';
 import { CUSTOMER } from './customers.js';
 import * as G from './engine.js';
-import { esc, nameOf, tok, coin, star, doughImg, customerCard, eventCard, staffCard, bagBack, bagFront, miniBag, bagBtn, undoBtn, called } from './art.js';
+import { esc, nameOf, tok, coin, star, doughImg, customerCard, eventCard, eventPic, staffCard, bagBack, bagFront, miniBag, bagBtn, undoBtn, called } from './art.js';
 import { sound, wake, play } from './sound.js';
 import { eveningHtml, eveningTap, eveningReset } from './evening.js';
 import { openBag, closeBag, refreshBag } from './bag.js';
@@ -246,7 +246,7 @@ function render() {
     return `<button class="tray ${can || (mode?.id === 'scraper' && d) ? 'can' : ''}" data-tray="${k}">${d ? doughImg(d) + `<span class="bits">${d.map((t) => tok(t)).join('')}</span>` : can ? 'Start one here' : 'Empty tray'}</button>`;
   }).join('');
   const deckEvents = s.deck.filter(G.isEvent).length;
-  const parts = [`<div class="top"><h2>Day ${s.day + 1} <small>of ${G.daysOf(s)}</small></h2>${bagBtn(p.bag.length)}<button class="trouble" data-info="deck" aria-label="Disasters so far today">${Array.from({ length: RULES.endsOnEvent }, (_, k) => (s.events[k] ? `<span class="on ${safe.includes(G.eventOf(s.events[k]).id) ? 'safe' : ''}"><img src="img/e/${G.eventOf(s.events[k]).id}.webp" alt="${EVENTS[G.eventOf(s.events[k]).id].name}"></span>` : `<span>${k + 1}</span>`)).join('')}</button><button class="menu" data-info="menu" aria-label="Menu"></button></div>`,
+  const parts = [`<div class="top"><h2>Day ${s.day + 1} <small>of ${G.daysOf(s)}</small></h2>${bagBtn(p.bag.length)}<button class="trouble" data-info="deck" aria-label="Disasters so far today">${Array.from({ length: RULES.endsOnEvent }, (_, k) => (s.events[k] ? `<span class="on ${safe.includes(G.eventOf(s.events[k]).id) ? 'safe' : ''}"><img src="${eventPic(s.events[k])}" alt="${EVENTS[G.eventOf(s.events[k]).id].name}"></span>` : `<span>${k + 1}</span>`)).join('')}</button><button class="menu" data-info="menu" aria-label="Menu"></button></div>`,
   `<div class="street">${s.queue.map((c) => custHtml(c)).join('')}</div>`,
   `<div class="rivals">${s.players.slice(1).map((r, k) => `<button class="rival ${r.open ? '' : 'shut'}" data-rival="${k + 1}"><span class="n"><span>${esc(called(r))}</span>${r.open ? '' : '<span>shut</span>'}</span>${r.who ? `<small>${esc(r.name)}</small>` : ''}<span class="took"><span>${r.served ?? 0} sold</span>${coin(r.coinsToday ?? 0)}${star(r.pointsToday ?? 0)}</span>${r.open ? `<span class="bits">${tiny(r)}</span>` : ''}</button>`).join('')}</div>`,
   `<div class="shop">
@@ -460,7 +460,7 @@ document.addEventListener('click', (ev) => {
   if (d.slot) return tapSlot(d.slot === 'hand' ? 'hand' : +d.slot);
   if (d.tray) return tapTray(+d.tray);
 });
-function showPeek() { const p = me(); if (!p.peek) return; show(`<div class="sheet"><h2>Sandra has a feeling</h2><p>The next two cards, in order:</p><div class="row" style="align-items:stretch">${p.peek.map((c) => (G.isEvent(c) ? `<div class="good" style="flex:1"><img src="img/e/${G.eventOf(c).id}.webp" alt=""><b>${EVENTS[G.eventOf(c).id].name}</b></div>` : `<div class="good" style="flex:1"><img src="img/c/${c}.webp" alt=""><b>${esc(CUSTOMER[c].n)}</b></div>`)).join('')}</div>${closeBtn}</div>`); sheetOpen = true; }
+function showPeek() { const p = me(); if (!p.peek) return; show(`<div class="sheet"><h2>Sandra has a feeling</h2><p>The next two cards, in order:</p><div class="row" style="align-items:stretch">${p.peek.map((c) => (G.isEvent(c) ? `<div class="good" style="flex:1"><img src="${eventPic(c)}" alt=""><b>${EVENTS[G.eventOf(c).id].name}</b></div>` : `<div class="good" style="flex:1"><img src="img/c/${c}.webp" alt=""><b>${esc(CUSTOMER[c].n)}</b></div>`)).join('')}</div>${closeBtn}</div>`); sheetOpen = true; }
 function tapSlot(k) {
   const p = me(), t = k === 'hand' ? p.hand[0] : p.shelf[k];
   if (mode?.id === 'tidier' && k !== 'hand') { mode.picks = mode.picks.includes(k) ? mode.picks.filter((x) => x !== k) : [...mode.picks, k].slice(-2); return render(); }

@@ -23,9 +23,11 @@ export const customerCard = (id, p) => {
   const c = CUSTOMER[id], [coins, points] = payFor(p, c.o);
   return `<div class="card"><img src="img/c/${id}.webp" alt=""><h3>${esc(c.n)}</h3><p class="joke">“${esc(c.q)}”</p><div class="ord">${c.o.map((t) => tok(t)).join('')}${coin(coins)}${star(points)}</div></div>`;
 };
+/** Each of an event's cards has its own picture and joke. */
+export const eventPic = (card) => { const { id, copy } = eventOf(card); return `img/e/${id}${copy ? `-${copy + 1}` : ''}.webp`; };
 export const eventCard = (card) => {
   const { id, copy } = eventOf(card), e = EVENTS[id];
-  return `<div class="card event"><img src="img/e/${id}.webp" alt=""><h3>${e.name}</h3><p class="joke">“${esc(e.jokes[copy % e.jokes.length])}”</p><div class="ord">${tok(e.tool)}<span>${TOKENS[e.tool][0]}<br><i>keeps your shop safe today</i></span></div></div>`;
+  return `<div class="card event"><img src="${eventPic(card)}" alt=""><h3>${e.name}</h3><p class="joke">“${esc(e.jokes[copy])}”</p><div class="ord">${tok(e.tool)}<span>${TOKENS[e.tool][0]}<br><i>keeps your shop safe today</i></span></div></div>`;
 };
 export const staffCard = (id) => `<div class="card crew1"><img src="img/s/${id}.webp" alt=""><h3>${STAFF[id].name}</h3><p class="joke">“${STAFF[id].joke}”</p><div class="ord"><span>${STAFF[id].does}</span></div></div>`;
 

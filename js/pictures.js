@@ -28,6 +28,6 @@ let begun = false;
 /** Disasters first, as any card could be one. Then the customers, one at a time so as not to slow the game. */
 export async function fetchAll() {
   if (begun) return; begun = true;
-  await Promise.all(['img/back.webp', ...Object.keys(EVENTS).map((id) => `img/e/${id}.webp`)].map(fetchPicture));
+  await Promise.all(['img/back.webp', ...Object.keys(EVENTS).flatMap((id) => ['', '-2', '-3'].map((n) => `img/e/${id}${n}.webp`))].map(fetchPicture));
   for (const c of Object.keys(CUSTOMER)) await fetchPicture(`img/c/${c}.webp`);
 }
