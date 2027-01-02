@@ -295,3 +295,7 @@ details{font-size:16px;padding:4px 0}summary{min-height:32px}ol{margin:4px 0;pad
 #tipring{position:fixed;z-index:8;border:4px solid var(--pink);border-radius:14px;pointer-events:none;box-shadow:0 0 0 3px #fffdf4}
 #tipring[hidden]{display:none}
 @keyframes tip{from{opacity:0;margin-top:8px}}
+
+/* the way to Mark's other games */
+.more{display:grid;gap:3px;text-align:center;color:inherit;text-decoration:none;border-top:2px dashed color-mix(in srgb,currentColor 35%,transparent);margin-top:10px;padding:18px 8px 6px}
+.more b{font:400 24px/1.1 var(--fell);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}.more>span{font-size:15px;opacity:.85}

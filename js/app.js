@@ -368,6 +368,7 @@ function showResults() {
     </tbody></table>
     <div id="pic"><p>Drawing a picture to share…</p></div>
     <div id="done" class="end stack">${leaveBtn()}</div>
+    ${moreGames}
     <details><summary>Playtest notes</summary><label for="notes">What felt good, slow or confusing?</label><textarea id="notes" rows="3">${esc(store.get('notes', ''))}</textarea><button class="btn teal" data-copy>Copy notes and results</button><p id="copied"></p></details></div>`);
   over.scrollTop = 0; quitting = true; drawPicture(r);
 }
@@ -382,6 +383,7 @@ async function drawPicture(r) {
 }
 
 // ---- the front door ----
+const moreGames = '<a class="more" href="https://marktinsley-gif.github.io/board-games.html" target="_blank" rel="noopener"><b>Like this? Play my other games</b><span>More from Mark, who made Sprinkles <span aria-hidden="true">↗</span></span></a>';
 function home() {
   clearTip();
   const old = G.restore(store.get('game', null)), ok = !!old, code = invitedTo(), online = canPlayOnline() && HERE;
@@ -397,7 +399,7 @@ function home() {
     ${online ? `<h2>With friends</h2><button class="btn ${ok || table ? '' : 'go'}" data-host>Host a table</button><div class="codes"><input type="text" id="code" aria-label="Table code" placeholder="Table code" maxlength="7" autocomplete="off" autocapitalize="characters"><button class="btn" data-code>Join</button></div><h2>On your own</h2>` : ''}
     <span>Computer shops to play against</span><div class="seg">${[1, 2, 3].map((n) => `<button class="btn" data-rivals="${n}" aria-pressed="${set.rivals === n}">${n}</button>`).join('')}</div>
     ${lengths(set.days)}
-    <button class="btn ${ok || table || online ? '' : 'go'}" data-start>${ok ? 'Start a new game' : 'Open the shop'}</button>${last}</div></div>`;
+    <button class="btn ${ok || table || online ? '' : 'go'}" data-start>${ok ? 'Start a new game' : 'Open the shop'}</button>${last}${moreGames}</div></div>`;
 }
 const keepName = () => { const v = $('#shopname')?.value; if (v !== undefined) { set.name = cleanName(v) || 'My shop'; store.set('settings', set); } const w = $('#who')?.value; if (w !== undefined) { set.who = cleanName(w); store.set('settings', set); } };
 // Friends need to know who is who, so a name is asked for before playing together.
