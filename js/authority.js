@@ -1,14 +1,16 @@
 // Runs the real game. The screen never touches it: every seat is sent "frames", one for each thing that
 // happens, each holding the game as that player may see it. Solo games work the same way, without the internet.
 import * as G from './engine.js';
+import { countGame } from './count.js';
 
 export class Authority {
   /** out(i, frame) delivers a frame { e, s } to seat i; e is null when the game has stopped to wait. */
   constructor(s, out, saved) { this.s = s; this.out = out; this.saved = saved; }
   tell(e) { this.s.players.forEach((p, i) => this.out(i, { e, s: G.viewFor(this.s, i) })); }
   run() {
+    countGame(this.s);
     for (let k = 0; k < 100000; k++) { const e = G.step(this.s); if (!e) break; if (e.t !== 'quiet') this.tell(e); }
-    this.saved(); this.tell(null);
+    countGame(this.s); this.saved(); this.tell(null);
   }
   /** One seat's move. Returns why not, or null. */
   act(i, a) {
